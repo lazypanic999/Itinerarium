@@ -32,7 +32,7 @@ test('static files are served with the right content types', async (t) => {
   assert.match(html.headers.get('content-type'), /text\/html/);
   const css = await fetch(`${server.baseUrl}/css/app.css`);
   assert.match(css.headers.get('content-type'), /text\/css/);
-  const font = await fetch(`${server.baseUrl}/fonts/overpass-Regular.woff`);
+  const font = await fetch(`${server.baseUrl}/fonts/jost.woff`);
   assert.equal(font.headers.get('content-type'), 'font/woff');
   const js = await fetch(`${server.baseUrl}/js/main.js`);
   assert.match(js.headers.get('content-type'), /javascript/);

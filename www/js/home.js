@@ -47,7 +47,8 @@ const Home = (() => {
     const pct = acts.length ? Math.round(done / acts.length * 100) : 0;
     return `
       <li>
-        <a class="trip-row" href="#/trip/${trip.id}">
+        <a class="trip-row" href="#/trip/${trip.id}" style="--gold:${(CITY_ACCENTS[trip.place.id] || [])[0] || 'var(--gold)'}">
+          ${cityArt(trip.place) ? `<span class="trip-art" aria-hidden="true">${cityArt(trip.place)}</span>` : ''}
           <span class="trip-when">${escapeHtml(countdown(trip))}</span>
           <span class="trip-city">${escapeHtml(cityName(trip.place))}</span>
           <span class="trip-meta">${escapeHtml(countryName(trip.place.cc, trip.place.country))}, ${start ? escapeHtml(fmtRange(start, end)) : ''}</span>
@@ -85,10 +86,11 @@ const Home = (() => {
     const app = document.getElementById('app');
     const trips = Store.trips();
     const countries = new Set(trips.map((tr) => tr.place.cc)).size;
+    applyPlaceTheme(null);
     app.className = 'screen home';
     app.innerHTML = `
       <header class="topbar">
-        <span class="wordmark">Itinerarium</span>
+        <span class="wordmark" lang="en">Itinerarium</span>
         <div class="topbar-actions">${prefsButtons()}</div>
       </header>
       <div class="home-grid">
@@ -150,17 +152,22 @@ const Home = (() => {
     map && map.highlightCountry(c.iso3);
     const trip = Store.tripForPlace(id);
     const preview = c.plan.slice(0, 3).map((day, i) => `
-      <li><span class="pv-day">${escapeHtml(t('dayN')(i + 1))}</span><span>${day.map((a) => escapeHtml(a.title)).join(', ')}</span></li>`).join('');
+      <li><span class="pv-day">${escapeHtml(t('dayN')(toRoman(i + 1)))}</span><span>${day.map((a) => escapeHtml(a.title)).join(', ')}</span></li>`).join('');
+    applyPlaceTheme(Store.placeFromCity(id));
     Sheet.open({
       title: cityName(c),
       className: 'place-sheet',
       body: `
         <p class="sheet-sub">${escapeHtml(countryName(c.cc))}</p>
+        <div class="sheet-art" aria-hidden="true">${CITY_ART[id] || ''}</div>
+        <p class="sheet-label">${t('mustSee')}</p>
+        <div class="mini-spots" id="miniSpots"></div>
         <p>${escapeHtml(t('starterPlan')(c.plan.length))}</p>
         <ol class="plan-preview">${preview}</ol>
         <button class="btn primary block" id="planCity">${trip ? t('openPlan') : t('planThisCity')}</button>`,
-      onClose: () => map && map.highlightCountry(null),
+      onClose: () => { map && map.highlightCountry(null); if (!location.hash.startsWith('#/trip')) applyPlaceTheme(null); },
       render(body) {
+        Explore.preview(body.querySelector('#miniSpots'), id);
         body.querySelector('#planCity').addEventListener('click', () => {
           const tr = trip || Store.createTrip(Store.placeFromCity(id), c.plan);
           Sheet.close();

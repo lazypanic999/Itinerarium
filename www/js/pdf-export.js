@@ -14,24 +14,26 @@ async function exportPdf(trip) {
   await loadScript('vendor/pdf-fonts.js');
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
-  doc.addFileToVFS('Overpass-Regular.ttf', window.ITINERARIUM_PDF_FONTS.regular);
-  doc.addFont('Overpass-Regular.ttf', 'Overpass', 'normal');
-  doc.addFileToVFS('Overpass-Bold.ttf', window.ITINERARIUM_PDF_FONTS.bold);
-  doc.addFont('Overpass-Bold.ttf', 'Overpass', 'bold');
+  const F = window.ITINERARIUM_PDF_FONTS;
+  doc.addFileToVFS('Jost-Regular.ttf', F.regular); doc.addFont('Jost-Regular.ttf', 'Jost', 'normal');
+  doc.addFileToVFS('Jost-SemiBold.ttf', F.bold); doc.addFont('Jost-SemiBold.ttf', 'Jost', 'bold');
+  doc.addFileToVFS('Cormorant-Italic.ttf', F.display); doc.addFont('Cormorant-Italic.ttf', 'Cormorant', 'italic');
 
   const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 18;
-  const ink = [16, 34, 43], soft = [80, 101, 111], route = [31, 69, 214], line = [214, 223, 227];
-  const CAT_RGB = { muze: [107, 79, 216], yemek: [210, 70, 44], gezi: [31, 69, 214], manzara: [14, 140, 106], ulasim: [107, 122, 130] };
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const accent = hex((CITY_ACCENTS[trip.place.id] || ['#c9a227'])[0]);
+  const ink = [42, 33, 25], soft = [107, 95, 76], route = accent, line = [217, 207, 180];
+  const CAT_RGB = { muze: [70, 88, 63], yemek: [168, 86, 74], gezi: accent, manzara: [160, 68, 52], ulasim: [63, 100, 122] };
   const city = cityName(trip.place);
   const start = trip.days[0].date, end = trip.days[trip.days.length - 1].date;
-  const setText = (rgb, size, weight) => { doc.setTextColor(...rgb); doc.setFontSize(size); doc.setFont('Overpass', weight || 'normal'); };
+  const setText = (rgb, size, weight) => { doc.setTextColor(...rgb); doc.setFontSize(size); if (weight === 'display') doc.setFont('Cormorant', 'italic'); else doc.setFont('Jost', weight || 'normal'); };
 
   // Cover: city, country, dates and a dashed route through the days.
-  doc.setFillColor(207, 221, 227); doc.rect(0, 0, W, H, 'F');
-  setText(soft, 12); doc.text(countryName(trip.place.cc, trip.place.country), M, 60);
-  setText(ink, 44, 'bold'); doc.text(doc.splitTextToSize(city, W - 2 * M), M, 80);
-  setText(ink, 14); doc.text(fmtRange(start, end) + ', ' + t('daysCount')(trip.days.length), M, 96);
-  if (trip.title) { setText(soft, 13); doc.text(doc.splitTextToSize(trip.title, W - 2 * M), M, 106); }
+  doc.setFillColor(28, 25, 19); doc.rect(0, 0, W, H, 'F');
+  setText(accent, 11); doc.text(countryName(trip.place.cc, trip.place.country).toLocaleUpperCase(locale()), W / 2, 62, { align: 'center', charSpace: 2 });
+  setText([236, 228, 211], 54, 'display'); doc.text(city, W / 2, 86, { align: 'center' });
+  setText([185, 174, 151], 13); doc.text(fmtRange(start, end) + ', ' + t('daysCount')(trip.days.length), W / 2, 100, { align: 'center' });
+  if (trip.title) { setText([185, 174, 151], 12); doc.text(doc.splitTextToSize(trip.title, W - 2 * M), W / 2, 110, { align: 'center' }); }
   doc.setDrawColor(...route); doc.setLineWidth(0.8); doc.setLineDashPattern([1, 3], 0);
   const n = trip.days.length, y0 = 150;
   const xs = Array.from({ length: n }, (_, i) => M + (n === 1 ? 0 : i * (W - 2 * M) / (n - 1)));
@@ -39,15 +41,15 @@ async function exportPdf(trip) {
   doc.setLineDashPattern([], 0);
   xs.forEach((x, i) => {
     doc.setFillColor(...route); doc.circle(x, y0, 2.4, 'F');
-    setText(ink, 9, 'bold'); doc.text(String(i + 1), x, y0 + 8, { align: 'center' });
+    setText([236, 228, 211], 14, 'display'); doc.text(toRoman(i + 1), x, y0 + 9, { align: 'center' });
   });
-  setText(soft, 9); doc.text('Itinerarium', M, H - 14);
+  setText(accent, 9); doc.text('ITINERARIUM', W / 2, H - 14, { align: 'center', charSpace: 3 });
 
   trip.days.forEach((day, idx) => {
     doc.addPage();
     let y = 26;
-    setText(route, 11, 'bold'); doc.text(t('dayN')(idx + 1), M, y);
-    setText(ink, 20, 'bold'); doc.text(fmtDay(day.date, { weekday: 'long', day: 'numeric', month: 'long' }), M, y + 9);
+    setText(route, 26, 'display'); doc.text(t('dayN')(toRoman(idx + 1)), M, y + 2);
+    setText(soft, 11); doc.text(fmtDay(day.date, { weekday: 'long', day: 'numeric', month: 'long' }), W - M, y + 2, { align: 'right' });
     doc.setDrawColor(...line); doc.setLineWidth(0.3); doc.line(M, y + 14, W - M, y + 14);
     y += 26;
     const acts = [...day.activities].sort((a, b) => a.time.localeCompare(b.time));
@@ -70,7 +72,7 @@ async function exportPdf(trip) {
   if (trip.flights.length || trip.reservations.length || trip.notes) {
     doc.addPage();
     let y = 30;
-    setText(ink, 20, 'bold'); doc.text(t('pdfFlightsStays'), M, y); y += 12;
+    setText(ink, 26, 'display'); doc.text(t('pdfFlightsStays'), M, y); y += 12;
     trip.flights.forEach((f) => {
       setText(ink, 11, 'bold'); doc.text(`${f.from || ''} – ${f.to || ''}`, M, y);
       setText(soft, 10); doc.text([f.airline, f.no, f.date && fmtDay(f.date), [f.dep, f.arr].filter(Boolean).join('–'), f.conf].filter(Boolean).join(', '), M + 30, y);
@@ -82,7 +84,7 @@ async function exportPdf(trip) {
       y += 8;
     });
     if (trip.notes) {
-      y += 8; setText(ink, 14, 'bold'); doc.text(t('pdfNotes'), M, y); y += 8;
+      y += 8; setText(ink, 20, 'display'); doc.text(t('pdfNotes'), M, y); y += 8;
       setText(ink, 10.5); doc.text(doc.splitTextToSize(trip.notes, W - 2 * M), M, y);
     }
   }

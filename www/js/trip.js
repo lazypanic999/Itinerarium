@@ -3,8 +3,8 @@ const Trip = (() => {
   let trip = null;
   let tab = 'plan';
   let activeDay = 0;
-  const TABS = ['plan', 'map', 'docs', 'tools', 'memories'];
-  const TAB_ICONS = { plan: 'plan', map: 'map', docs: 'ticket', tools: 'tools', memories: 'memories' };
+  const TABS = ['plan', 'explore', 'map', 'info', 'memories'];
+  const TAB_ICONS = { plan: 'plan', explore: 'compass', map: 'map', info: 'ticket', memories: 'memories' };
 
   function current() { return trip; }
   function save() { return Store.touch(trip); }
@@ -26,6 +26,7 @@ const Trip = (() => {
 
     const app = document.getElementById('app');
     const start = trip.days[0]?.date, end = trip.days[trip.days.length - 1]?.date;
+    applyPlaceTheme(trip.place);
     app.className = 'screen trip tab-' + tab;
     app.innerHTML = `
       <header class="topbar">
@@ -36,11 +37,13 @@ const Trip = (() => {
         </div>
       </header>
       <section class="trip-head">
+        <p class="eyebrow">${escapeHtml(countryName(trip.place.cc, trip.place.country))}</p>
         <h1>${escapeHtml(cityName(trip.place))}</h1>
+        ${cityArt(trip.place) ? `<div class="hero-art" aria-hidden="true">${cityArt(trip.place)}</div>` : '<div class="hero-band" aria-hidden="true"></div>'}
         <input class="trip-title" id="tripTitle" value="${escapeHtml(trip.title)}" placeholder="${escapeHtml(t('tripNamePh'))}" aria-label="${escapeHtml(t('tripNameLabel'))}">
         <button class="date-line" id="editDates">
-          <span>${escapeHtml(countryName(trip.place.cc, trip.place.country))}</span>
-          <span class="date-range">${start ? escapeHtml(fmtRange(start, end)) : ''}, ${escapeHtml(t('daysCount')(trip.days.length))}</span>
+          <span class="date-range">${start ? escapeHtml(fmtRange(start, end)) : ''}</span>
+          <span>${escapeHtml(t('daysCount')(trip.days.length))}</span>
           ${icon('edit', 'small')}
         </button>
       </section>
@@ -56,27 +59,31 @@ const Trip = (() => {
     const body = app.querySelector('#tabBody');
     if (tab === 'plan') renderPlan(body);
     if (tab === 'map') TripMap.render(body, trip, activeDay, (d) => { activeDay = d; });
-    if (tab === 'docs') Documents.render(body, trip, save);
-    if (tab === 'tools') Tools.render(body, trip);
+    if (tab === 'explore') Explore.render(body, trip);
+    if (tab === 'info') {
+      body.innerHTML = '<div id="toolsPart"></div><div id="docsPart"></div>';
+      Tools.render(body.querySelector('#toolsPart'), trip);
+      Documents.render(body.querySelector('#docsPart'), trip, save);
+    }
     if (tab === 'memories') Memories.render(body, trip);
     window.scrollTo(0, 0);
   }
 
   /* ---------- plan tab ---------- */
-  function dayStrip(onPick) {
+  function dayStrip() {
     return `<div class="day-strip" role="tablist">${trip.days.map((d, i) => {
       const count = d.activities.length;
       const done = count && d.activities.every((a) => a.done);
-      return `<button role="tab" class="day-chip${i === activeDay ? ' active' : ''}${done ? ' complete' : ''}" data-day="${i}" aria-selected="${i === activeDay}">
-        <span class="dc-n">${i + 1}</span>
-        <span class="dc-date">${escapeHtml(weekday(d.date))} ${parseDate(d.date).getDate()}</span>
-        <span class="dc-count" aria-hidden="true">${'<i></i>'.repeat(Math.min(count, 6))}</span>
+      return `<button role="tab" class="ticket${i === activeDay ? ' active' : ''}${done ? ' complete' : ''}" data-day="${i}" aria-selected="${i === activeDay}">
+        <span class="t-count">${count || ''}</span>
+        <span class="t-roman">${toRoman(i + 1)}</span>
+        <span class="t-date">${escapeHtml(weekday(d.date))} ${parseDate(d.date).getDate()}</span>
       </button>`;
     }).join('')}</div>`;
   }
   function bindDayStrip(root, onPick) {
     root.querySelectorAll('[data-day]').forEach((b) => b.addEventListener('click', () => { activeDay = Number(b.dataset.day); onPick(); }));
-    const active = root.querySelector('.day-chip.active');
+    const active = root.querySelector('.ticket.active');
     if (active && active.offsetLeft > root.querySelector('.day-strip').clientWidth - active.offsetWidth) active.scrollIntoView({ inline: 'center', block: 'nearest' });
   }
 
@@ -86,7 +93,7 @@ const Trip = (() => {
     body.innerHTML = `
       ${dayStrip()}
       <div class="day-title">
-        <h2>${escapeHtml(t('dayN')(activeDay + 1))}</h2>
+        <h2>${escapeHtml(t('dayN')(toRoman(activeDay + 1)))}</h2>
         <span>${escapeHtml(fmtDay(day.date, { weekday: 'long', day: 'numeric', month: 'long' }))}</span>
       </div>
       ${acts.length ? `<ol class="timeline">${acts.map(activityItem).join('')}</ol>` : `<p class="empty">${t('emptyDay')}</p>`}
@@ -108,7 +115,7 @@ const Trip = (() => {
       li.classList.toggle('done', a.done);
       b.setAttribute('aria-pressed', String(a.done));
       b.setAttribute('aria-label', a.done ? t('markUndone') : t('markDone'));
-      body.querySelector(`.day-chip[data-day="${activeDay}"]`).classList.toggle('complete', day.activities.every((x) => x.done));
+      body.querySelector(`.ticket[data-day="${activeDay}"]`).classList.toggle('complete', day.activities.every((x) => x.done));
     }));
     body.querySelectorAll('[data-open]').forEach((el) => el.addEventListener('click', () => openActivity(el.dataset.open)));
   }

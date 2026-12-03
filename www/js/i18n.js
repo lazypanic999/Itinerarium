@@ -35,7 +35,14 @@ const I18N = {
     save: 'Kaydet',
     cancel: 'Vazgeç',
     delete: 'Sil',
-    tabs: { plan: 'Plan', map: 'Harita', docs: 'Belgeler', tools: 'Araçlar', memories: 'Anılar' },
+    tabs: { plan: 'Plan', explore: 'Keşfet', map: 'Harita', info: 'Bilgiler', memories: 'Anılar' },
+    exploreEyebrow: (c) => `${c} rehberi`, exploreTitle: 'Gitmeden görmen gerekenler',
+    exploreSub: 'Şehrin en çok gezilen ve ödüllü yerleri. Fotoğrafa dokun, ayrıntıları gör; TikTok ve Instagram\'da insanların ne paylaştığına bak.',
+    filterAll: 'Hepsi', filterAward: 'Ödüllü', addToPlan: 'Plana ekle', inPlan: 'Planda', whichDay: 'Hangi gün?',
+    addToPlanTitle: (n) => `${n} plana eklensin`, addedToDay: (d) => `${d}. güne eklendi.`,
+    noHighlights: 'Bu yer için hazır öneri listemiz yok. Sosyal medyada neler paylaşıldığına bakabilirsin:',
+    exploreCredit: 'Fotoğraflar ve açıklamalar Wikipedia\'dan, UNESCO unvanları UNESCO Dünya Mirası listesine göre.',
+    sourceLabel: 'Kaynak', offlineInfo: 'Ayrıntılar için internet bağlantısı gerekiyor.', mustSee: 'Öne çıkanlar',
     dayN: (n) => `${n}. gün`,
     emptyDay: 'Bu gün boş. Bir aktivite ekle.',
     addActivity: 'Aktivite ekle',
@@ -124,7 +131,14 @@ const I18N = {
     save: 'Save',
     cancel: 'Cancel',
     delete: 'Delete',
-    tabs: { plan: 'Plan', map: 'Map', docs: 'Bookings', tools: 'Tools', memories: 'Memories' },
+    tabs: { plan: 'Plan', explore: 'Explore', map: 'Map', info: 'Info', memories: 'Memories' },
+    exploreEyebrow: (c) => `${c} guide`, exploreTitle: 'Don\'t leave without seeing',
+    exploreSub: 'The city\'s most visited and award-winning places. Tap a photo for details, and see what people share on TikTok and Instagram.',
+    filterAll: 'All', filterAward: 'Awarded', addToPlan: 'Add to plan', inPlan: 'In plan', whichDay: 'Which day?',
+    addToPlanTitle: (n) => `Add ${n} to the plan`, addedToDay: (d) => `Added to day ${d}.`,
+    noHighlights: 'We have no picks for this place yet. See what people share on social media:',
+    exploreCredit: 'Photos and descriptions from Wikipedia; UNESCO titles from the World Heritage List.',
+    sourceLabel: 'Source', offlineInfo: 'Details need an internet connection.', mustSee: 'Highlights',
     dayN: (n) => `Day ${n}`,
     emptyDay: 'Nothing planned. Add an activity.',
     addActivity: 'Add activity',
@@ -220,6 +234,12 @@ function fmtRange(start, end) {
   return `${fmtDay(start, { day: 'numeric', month: 'short' })} – ${fmtDay(end, { day: 'numeric', month: 'short' })}`;
 }
 function weekday(str, style) { return parseDate(str).toLocaleDateString(locale(), { weekday: style || 'short' }); }
+
+function toRoman(n) {
+  let r = '';
+  for (const [v, sym] of [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]) while (n >= v) { r += sym; n -= v; }
+  return r;
+}
 
 function uid() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3); }
 

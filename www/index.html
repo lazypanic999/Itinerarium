@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Itinerarium</title>
 <meta name="description" content="Gezi planlayıcı: şehir seç, günlerini planla, haritada gör.">
-<meta name="theme-color" content="#cfdde3" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0b171d" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#1c1913">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Itinerarium">
@@ -17,7 +16,7 @@
   (function () {
     var theme = null;
     try { theme = localStorage.getItem('itinerarium-theme'); } catch (e) {}
-    if (!theme) theme = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    if (!theme) theme = 'dark';
     document.documentElement.dataset.theme = theme;
   })();
 </script>
@@ -33,6 +32,9 @@
 <script src="js/i18n.js"></script>
 <script src="js/icons.js"></script>
 <script src="js/cities.js"></script>
+<script src="js/city-art.js"></script>
+<script src="js/highlights.js"></script>
+<script src="js/themes.js"></script>
 <script src="js/world-shapes.js"></script>
 <script src="js/store.js"></script>
 <script src="js/ui.js"></script>
@@ -40,6 +42,7 @@
 <script src="js/home.js"></script>
 <script src="js/trip.js"></script>
 <script src="js/trip-map.js"></script>
+<script src="js/explore.js"></script>
 <script src="js/documents.js"></script>
 <script src="js/tools.js"></script>
 <script src="js/memories.js"></script>
