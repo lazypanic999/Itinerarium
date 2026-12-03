@@ -863,6 +863,27 @@
   .weather-day .wd-temp{font-size:13px;color:var(--marble);}
   #mapBox{width:100%;height:280px;border-radius:var(--radius);border:1px solid var(--line);overflow:hidden;position:relative;}
   .tool-note{font-size:11px;color:var(--marble-dim);margin-top:10px;line-height:1.6;}
+
+  /* ---------- MOBILE POLISH ---------- */
+  .item .tag svg{width:11px;height:11px;flex:none;}
+  .journal-toolbar h2{font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:600;font-size:34px;color:var(--marble);}
+  .days-row{scroll-snap-type:x proximity;}
+  .days-row > *{scroll-snap-align:start;}
+  button, .btn, select, input{touch-action:manipulation;}
+  @media (max-width:640px){
+    .subnav{
+      flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+      position:sticky;top:0;z-index:30;margin:0 -16px 18px;padding:10px 16px;
+      background:var(--bg);border-bottom:1px solid var(--line);
+    }
+    .subnav::-webkit-scrollbar{display:none;}
+    .subnav button{flex:none;white-space:nowrap;padding:10px 14px;}
+    .footer{flex-direction:column;align-items:stretch;}
+    .footer .actions{display:grid;grid-template-columns:1fr 1fr;width:100%;}
+    .footer .actions .btn, .footer .actions button{width:100%;justify-content:center;min-height:42px;}
+    .landing{padding:28px 20px calc(28px + env(safe-area-inset-bottom));}
+    .item .actions button{min-width:40px;min-height:40px;}
+  }
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 </head>
@@ -1035,7 +1056,7 @@
     <div class="tool-block">
       <h3 id="hdr-map">Harita</h3>
       <div id="mapBox"></div>
-      <div class="tool-note" id="mapNote">Şu an şehir merkezi gösteriliyor. Aktivite bazlı pinler ve rota optimizasyonu için bir sonraki adımda gerçek bir harita API anahtarı gerekecek.</div>
+      <div class="tool-note" id="mapNote">Harita şehir merkezini gösteriyor. Haritayı iki parmakla yakınlaştırıp gezebilirsin.</div>
     </div>
   </div>
   </div>
@@ -1177,7 +1198,7 @@ const I18N = {
     hdrWeather:'Hava Durumu', weatherLoading:'Yükleniyor...', weatherNotFound:'Konum bulunamadı.',
     weatherNoData:'Bu tarihler için tahmin henüz yok (çok uzak bir tarih olabilir).',
     weatherError:'Hava durumu alınamadı.', weatherNote:'Open-Meteo üzerinden ücretsiz tahmin verisi.',
-    hdrMap:'Harita', mapNote:'Şu an şehir merkezi gösteriliyor. Aktivite bazlı pinler ve rota optimizasyonu için bir sonraki adımda gerçek bir harita API anahtarı gerekecek.',
+    hdrMap:'Harita', mapNote:'Harita şehir merkezini gösteriyor. Haritayı iki parmakla yakınlaştırıp gezebilirsin.',
     printBtn:'Yazdır', pdfBtn:'📄 Şık PDF', pdfPreparing:'Hazırlanıyor...', exportBtn:'Planı İndir (.json)', importBtn:'Planı Yükle',
     statLine:(d,a)=>`${d} gün · ${a} aktivite planlandı`,
     aiModalTitle:'AI ile Gezi Planı', lblBudget:'Günlük bütçe (yaklaşık, €)', lblTripType:'Seyahat tipi',
@@ -1232,7 +1253,7 @@ const I18N = {
     hdrWeather:'Weather', weatherLoading:'Loading...', weatherNotFound:'Location not found.',
     weatherNoData:'No forecast yet for these dates (they may be too far ahead).',
     weatherError:'Could not fetch weather.', weatherNote:'Free forecast data via Open-Meteo.',
-    hdrMap:'Map', mapNote:'Currently showing the city center. Activity-based pins and route optimization will need a real map API key in a future step.',
+    hdrMap:'Map', mapNote:'The map is centered on the city. Pinch to zoom and explore.',
     printBtn:'Print', pdfBtn:'📄 Elegant PDF', pdfPreparing:'Preparing...', exportBtn:'Download Plan (.json)', importBtn:'Load Plan',
     statLine:(d,a)=>`${d} days · ${a} activities planned`,
     aiModalTitle:'AI Trip Plan', lblBudget:'Daily budget (approx., €)', lblTripType:'Trip type',
@@ -2477,6 +2498,7 @@ async function generateAIPlan(){
     });
     if(!response.ok){
       const error = await response.json().catch(()=>({}));
+      if(response.status===404 || response.status===405) throw new Error(APP_LANG==='en' ? 'The AI planner is not connected in this version. You can still build your plan by hand.' : 'AI planlayıcı bu sürümde bağlı değil. Planını elle oluşturmaya devam edebilirsin.');
       throw new Error(error.error || (APP_LANG==='en' ? 'Could not create the itinerary.' : 'Rota oluşturulamadı.'));
     }
     const data = await response.json();
@@ -2500,7 +2522,10 @@ async function generateAIPlan(){
     setTimeout(()=>{ document.getElementById('aiModalOverlay').classList.remove('open'); }, 700);
   }catch(err){
     statusEl.className = 'ai-status error';
-    statusEl.textContent = t('aiError')(err.message);
+    const offline = err instanceof TypeError;
+    statusEl.textContent = offline
+      ? (APP_LANG==='en' ? 'The AI planner could not be reached. You can still build your plan by hand.' : 'AI planlayıcıya ulaşılamadı. Planını elle oluşturmaya devam edebilirsin.')
+      : t('aiError')(err.message);
   }
   btn.disabled = false;
 }
