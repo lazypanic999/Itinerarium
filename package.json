@@ -4,16 +4,22 @@
   "main": "server/index.js",
   "scripts": {
     "start": "node server/index.js",
-    "test": "node --test"
+    "dev": "node --watch server/index.js",
+    "test": "node --test \"test/*.test.js\"",
+    "check": "node scripts/check.js",
+    "android:sync": "npx cap copy android"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
-  "description": "",
+  "description": "Day-by-day travel planner for web and Android, with an AI itinerary service.",
   "dependencies": {
     "@capacitor/android": "^8.4.2",
     "@capacitor/cli": "^8.4.2",
     "@capacitor/core": "^8.4.2"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }
