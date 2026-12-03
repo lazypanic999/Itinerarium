@@ -1,0 +1,279 @@
+/* Trip screen: header, day strip, activity timeline and the bottom tab bar. */
+const Trip = (() => {
+  let trip = null;
+  let tab = 'plan';
+  let activeDay = 0;
+  const TABS = ['plan', 'map', 'docs', 'tools', 'memories'];
+  const TAB_ICONS = { plan: 'plan', map: 'map', docs: 'ticket', tools: 'tools', memories: 'memories' };
+
+  function current() { return trip; }
+  function save() { return Store.touch(trip); }
+
+  function defaultDay() {
+    const i = trip.days.findIndex((d) => d.date === todayStr());
+    return i >= 0 ? i : 0;
+  }
+
+  function render(id, tabName) {
+    const found = Store.trip(id);
+    if (!found) { Router.go('', true); return; }
+    const isNewTrip = !trip || trip.id !== found.id;
+    trip = found;
+    if (isNewTrip) activeDay = defaultDay();
+    if (activeDay >= trip.days.length) activeDay = 0;
+    tab = TABS.includes(tabName) ? tabName : 'plan';
+    Store.load().lastTripId = trip.id;
+
+    const app = document.getElementById('app');
+    const start = trip.days[0]?.date, end = trip.days[trip.days.length - 1]?.date;
+    app.className = 'screen trip tab-' + tab;
+    app.innerHTML = `
+      <header class="topbar">
+        <a class="back" href="#/">${icon('back')}<span>${t('back')}</span></a>
+        <div class="topbar-actions">
+          ${prefsButtons()}
+          <button class="icon-btn" id="tripMenu" aria-label="${t('menu')}">${icon('more')}</button>
+        </div>
+      </header>
+      <section class="trip-head">
+        <h1>${escapeHtml(cityName(trip.place))}</h1>
+        <input class="trip-title" id="tripTitle" value="${escapeHtml(trip.title)}" placeholder="${escapeHtml(t('tripNamePh'))}" aria-label="${escapeHtml(t('tripNameLabel'))}">
+        <button class="date-line" id="editDates">
+          <span>${escapeHtml(countryName(trip.place.cc, trip.place.country))}</span>
+          <span class="date-range">${start ? escapeHtml(fmtRange(start, end)) : ''}, ${escapeHtml(t('daysCount')(trip.days.length))}</span>
+          ${icon('edit', 'small')}
+        </button>
+      </section>
+      <div class="tab-body" id="tabBody"></div>
+      <nav class="tabbar" aria-label="Sekmeler">
+        ${TABS.map((k) => `<a href="#/trip/${trip.id}/${k}" class="${k === tab ? 'active' : ''}" ${k === tab ? 'aria-current="page"' : ''}>${icon(TAB_ICONS[k])}<span>${t('tabs')[k]}</span></a>`).join('')}
+      </nav>`;
+    bindPrefs(app);
+    app.querySelector('#tripTitle').addEventListener('change', (e) => { trip.title = e.target.value.trim(); save(); });
+    app.querySelector('#editDates').addEventListener('click', openDates);
+    app.querySelector('#tripMenu').addEventListener('click', openMenu);
+
+    const body = app.querySelector('#tabBody');
+    if (tab === 'plan') renderPlan(body);
+    if (tab === 'map') TripMap.render(body, trip, activeDay, (d) => { activeDay = d; });
+    if (tab === 'docs') Documents.render(body, trip, save);
+    if (tab === 'tools') Tools.render(body, trip);
+    if (tab === 'memories') Memories.render(body, trip);
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- plan tab ---------- */
+  function dayStrip(onPick) {
+    return `<div class="day-strip" role="tablist">${trip.days.map((d, i) => {
+      const count = d.activities.length;
+      const done = count && d.activities.every((a) => a.done);
+      return `<button role="tab" class="day-chip${i === activeDay ? ' active' : ''}${done ? ' complete' : ''}" data-day="${i}" aria-selected="${i === activeDay}">
+        <span class="dc-n">${i + 1}</span>
+        <span class="dc-date">${escapeHtml(weekday(d.date))} ${parseDate(d.date).getDate()}</span>
+        <span class="dc-count" aria-hidden="true">${'<i></i>'.repeat(Math.min(count, 6))}</span>
+      </button>`;
+    }).join('')}</div>`;
+  }
+  function bindDayStrip(root, onPick) {
+    root.querySelectorAll('[data-day]').forEach((b) => b.addEventListener('click', () => { activeDay = Number(b.dataset.day); onPick(); }));
+    const active = root.querySelector('.day-chip.active');
+    if (active && active.offsetLeft > root.querySelector('.day-strip').clientWidth - active.offsetWidth) active.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }
+
+  function renderPlan(body) {
+    const day = trip.days[activeDay];
+    const acts = [...day.activities].sort((a, b) => a.time.localeCompare(b.time));
+    body.innerHTML = `
+      ${dayStrip()}
+      <div class="day-title">
+        <h2>${escapeHtml(t('dayN')(activeDay + 1))}</h2>
+        <span>${escapeHtml(fmtDay(day.date, { weekday: 'long', day: 'numeric', month: 'long' }))}</span>
+      </div>
+      ${acts.length ? `<ol class="timeline">${acts.map(activityItem).join('')}</ol>` : `<p class="empty">${t('emptyDay')}</p>`}
+      <div class="plan-actions">
+        <button class="btn primary" id="addActivity">${icon('plus')}<span>${t('addActivity')}</span></button>
+        <button class="btn" id="aiFill" hidden>${icon('spark')}<span>${t('fillWithAI')}</span></button>
+      </div>`;
+    bindDayStrip(body, () => renderPlan(body));
+    body.querySelector('#addActivity').addEventListener('click', () => openActivity(null));
+    const ai = body.querySelector('#aiFill');
+    AIPlanner.available().then((ok) => { ai.hidden = !ok; });
+    ai.addEventListener('click', () => AIPlanner.open(trip, () => { save(); renderPlan(body); }));
+    body.querySelectorAll('[data-toggle]').forEach((b) => b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const a = day.activities.find((x) => x.id === b.dataset.toggle);
+      a.done = !a.done;
+      save();
+      const li = b.closest('li');
+      li.classList.toggle('done', a.done);
+      b.setAttribute('aria-pressed', String(a.done));
+      b.setAttribute('aria-label', a.done ? t('markUndone') : t('markDone'));
+      body.querySelector(`.day-chip[data-day="${activeDay}"]`).classList.toggle('complete', day.activities.every((x) => x.done));
+    }));
+    body.querySelectorAll('[data-open]').forEach((el) => el.addEventListener('click', () => openActivity(el.dataset.open)));
+  }
+
+  function activityItem(a) {
+    const cat = CATEGORY_KEYS.includes(a.cat) ? a.cat : 'gezi';
+    return `
+      <li class="act cat-${cat}${a.done ? ' done' : ''}">
+        <button class="act-check" data-toggle="${a.id}" aria-pressed="${!!a.done}" aria-label="${a.done ? t('markUndone') : t('markDone')}">${icon('check')}</button>
+        <button class="act-main" data-open="${a.id}">
+          <span class="act-time">${escapeHtml(a.time)}</span>
+          <span class="act-title">${escapeHtml(a.title)}</span>
+          <span class="act-meta">${icon(cat, 'small')}<span>${escapeHtml(t('cats')[cat])}${a.place ? ', ' + escapeHtml(a.place) : ''}</span></span>
+          ${a.note ? `<span class="act-note">${escapeHtml(a.note)}</span>` : ''}
+          ${a.photo ? `<img class="act-photo" src="${a.photo}" alt="">` : ''}
+        </button>
+      </li>`;
+  }
+
+  function openActivity(id) {
+    const day = trip.days[activeDay];
+    const a = id ? day.activities.find((x) => x.id === id) : null;
+    let photo = a ? a.photo : null;
+    Sheet.open({
+      title: a ? t('editActivity') : t('newActivity'),
+      body: `
+        <form class="form" id="actForm">
+          <label class="field"><span>${t('title')}</span><input name="title" required value="${escapeHtml(a ? a.title : '')}" placeholder="${escapeHtml(t('titlePlaceholder'))}"></label>
+          <div class="row">
+            <label class="field"><span>${t('time')}</span><input name="time" type="time" value="${escapeHtml(a ? a.time : '10:00')}"></label>
+            <label class="field grow"><span>${t('place')}</span><input name="place" value="${escapeHtml(a ? a.place : '')}" placeholder="${escapeHtml(t('placePlaceholder'))}"></label>
+          </div>
+          <fieldset class="field"><legend>${t('category')}</legend>
+            <div class="seg">${CATEGORY_KEYS.map((k) => `<label class="seg-opt cat-${k}"><input type="radio" name="cat" value="${k}" ${(a ? a.cat : 'gezi') === k ? 'checked' : ''}>${icon(k, 'small')}<span>${t('cats')[k]}</span></label>`).join('')}</div>
+          </fieldset>
+          <label class="field"><span>${t('note')}</span><input name="note" value="${escapeHtml(a ? a.note : '')}" placeholder="${escapeHtml(t('notePlaceholder'))}"></label>
+          <div class="field photo-field">
+            <img id="photoPreview" alt="" ${photo ? `src="${photo}"` : 'hidden'}>
+            <label class="btn small">${icon('memories')}<span>${t('addPhoto')}</span><input type="file" accept="image/*" id="photoInput" hidden></label>
+            <button type="button" class="btn small ghost" id="photoRemove" ${photo ? '' : 'hidden'}>${t('removePhoto')}</button>
+          </div>
+          <div class="form-actions">
+            ${a ? `<button type="button" class="btn danger ghost" id="actDelete">${icon('trash')}<span>${t('delete')}</span></button>` : ''}
+            <button type="submit" class="btn primary">${t('save')}</button>
+          </div>
+        </form>`,
+      render(sheet) {
+        const form = sheet.querySelector('#actForm');
+        const preview = sheet.querySelector('#photoPreview');
+        const remove = sheet.querySelector('#photoRemove');
+        sheet.querySelector('#photoInput').addEventListener('change', async (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          photo = await readPhoto(file, 1024);
+          preview.src = photo; preview.hidden = false; remove.hidden = false;
+        });
+        remove.addEventListener('click', () => { photo = null; preview.hidden = true; remove.hidden = true; });
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const f = new FormData(form);
+          const values = { title: String(f.get('title')).trim(), time: f.get('time') || '10:00', place: String(f.get('place')).trim(), note: String(f.get('note')).trim(), cat: f.get('cat') || 'gezi', photo };
+          if (!values.title) return;
+          if (a) Object.assign(a, values); else day.activities.push({ id: uid(), done: false, ...values });
+          save();
+          Sheet.close();
+          render(trip.id, 'plan');
+        });
+        const del = sheet.querySelector('#actDelete');
+        if (del) del.addEventListener('click', () => {
+          day.activities = day.activities.filter((x) => x.id !== a.id);
+          save();
+          Sheet.close();
+          render(trip.id, 'plan');
+        });
+      }
+    });
+  }
+
+  /* ---------- dates & menu ---------- */
+  function openDates() {
+    Sheet.open({
+      title: t('dates'),
+      body: `
+        <form class="form" id="dateForm">
+          <div class="row">
+            <label class="field grow"><span>${t('startDate')}</span><input type="date" name="start" value="${trip.days[0]?.date || addDays(todayStr(), 21)}" required></label>
+            <label class="field"><span>${t('dayCount')}</span><input type="number" name="count" min="1" max="21" value="${trip.days.length}" required></label>
+          </div>
+          <div class="form-actions"><button class="btn primary" type="submit">${t('save')}</button></div>
+        </form>`,
+      render(sheet) {
+        sheet.querySelector('#dateForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const f = new FormData(e.target);
+          const start = f.get('start');
+          const count = Math.max(1, Math.min(21, parseInt(f.get('count'), 10) || 1));
+          trip.days = Array.from({ length: count }, (_, i) => ({ date: addDays(start, i), activities: trip.days[i] ? trip.days[i].activities : [] }));
+          save();
+          Sheet.close();
+          render(trip.id, tab);
+        });
+      }
+    });
+  }
+
+  function openMenu() {
+    Sheet.open({
+      title: cityName(trip.place),
+      body: `
+        <div class="menu-list">
+          <button class="menu-item" data-m="pdf">${icon('download')}<span>${t('exportPdf')}</span></button>
+          <button class="menu-item" data-m="json">${icon('download')}<span>${t('exportJson')}</span></button>
+          <button class="menu-item" data-m="import">${icon('upload')}<span>${t('importJson')}</span></button>
+          <button class="menu-item danger" data-m="delete">${icon('trash')}<span>${t('deleteTrip')}</span></button>
+        </div>`,
+      render(sheet) {
+        sheet.querySelector('[data-m="pdf"]').addEventListener('click', () => { Sheet.close(); exportPdf(trip); });
+        sheet.querySelector('[data-m="json"]').addEventListener('click', () => {
+          const data = { app: 'itinerarium', version: 3, trip: { ...trip, days: trip.days.map((d) => ({ ...d, activities: d.activities.map(({ photo, ...rest }) => rest) })) } };
+          downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), `${slug(cityName(trip.place))}-${t('fileSuffix')}.json`);
+          Sheet.close();
+        });
+        sheet.querySelector('[data-m="import"]').addEventListener('click', () => { Sheet.close(); importPlan(); });
+        sheet.querySelector('[data-m="delete"]').addEventListener('click', () => {
+          if (!confirm(t('confirmDeleteTrip')(cityName(trip.place)))) return;
+          Store.removeTrip(trip.id);
+          Sheet.close();
+          trip = null;
+          Router.go('');
+        });
+      }
+    });
+  }
+
+  return { render, current, dayStrip: (pick) => dayStrip(pick), bindDayStrip, getActiveDay: () => activeDay };
+})();
+
+/* Opens a plan file saved by this or the previous version and adds it as a new trip. */
+function importPlan() {
+  const input = document.getElementById('fileInput');
+  input.onchange = () => {
+    const file = input.files[0];
+    input.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        let trip;
+        if (data.app === 'itinerarium' && data.trip && Array.isArray(data.trip.days)) {
+          trip = { ...data.trip, id: uid(), createdAt: Date.now() };
+        } else if (Array.isArray(data.days) && CITIES[data.destination]) {
+          trip = Store.createTrip(Store.placeFromCity(data.destination), null);
+          trip.title = data.subtitle || '';
+          trip.days = data.days.map((d) => ({ date: d.date, activities: (d.activities || []).map((a) => ({ done: false, ...a, id: a.id || uid() })) }));
+        } else throw new Error('format');
+        trip.days.forEach((d) => d.activities.forEach((a) => { a.id = a.id || uid(); a.cat = CATEGORY_KEYS.includes(a.cat) ? a.cat : 'gezi'; }));
+        trip.flights = trip.flights || []; trip.reservations = trip.reservations || []; trip.notes = trip.notes || '';
+        Store.touch(trip);
+        Router.go('trip/' + trip.id);
+      } catch {
+        toast(t('importError'));
+      }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}

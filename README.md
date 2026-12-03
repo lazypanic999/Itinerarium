@@ -23,132 +23,32 @@ Itinerarium is a travel planner for building day-by-day itineraries, keeping tri
 
 # Overview
 
-The app supports itinerary building, activity management, interactive maps, weather forecasts, currency conversion, trip archives, and travel notes. A shared HTML, CSS, and JavaScript codebase is packaged for Android with Capacitor.
+Pick a city on the world map, get a starter plan, and shape it day by day. Itinerarium keeps each trip's activities, route map, flights, reservations, notes and photos together, and works the same on the web and as an Android app.
 
----
-
-# Features
-
-## Trip Planner
-
-- Create personalized travel itineraries
-- Build and update a day-by-day schedule
-- Organize activities for every travel day
-- Edit and manage travel plans easily
-
----
-
-## Maps
-
-- Explore destinations using Leaflet maps
-- Visualize attractions and routes
-- Responsive map interface
-
----
-
-## Travel Tools
-
-- Weather forecast
-- Currency converter
-- Travel utilities
-- Trip document management
-
----
-
-## Trip Management
-
-- Save previous itineraries
-- Organize trip history
-- Access travel plans anytime
-
----
-
-## Cross-Platform
-
-- Responsive Web Application
-- Native Android Application
-- Shared codebase with Capacitor
-
----
-
-## Interface
-
-- Roman-inspired premium design
-- Elegant typography
-- Mobile-first interface
-- Dark luxury theme
-- Fast and lightweight
-
----
-
-# Screenshots
-
-
-## Demo
+**Download the latest Android build:** [Itinerarium.apk](https://github.com/lazypanic999/Itinerarium/releases/tag/android-latest)
 
 <p align="center">
-<img src="screenshots/demo.gif" width="900">
+<img src="screenshots/home.jpg" width="220">
+<img src="screenshots/city.jpg" width="220">
+<img src="screenshots/plan.jpg" width="220">
 </p>
-
----
-
-## Home
-
 <p align="center">
-<img src="screenshots/home.jpeg" width="900">
+<img src="screenshots/tools.jpg" width="220">
+<img src="screenshots/plan-dark.jpg" width="220">
 </p>
 
-<p align="center">
-The entry point for browsing destinations and starting a trip.
-</p>
+## What it does
 
----
-
-## Trip Planner
-
-<p align="center">
-<img src="screenshots/plan.jpeg" width="900">
-</p>
-
-<p align="center">
-Create personalized itineraries with an intuitive day-by-day planner.
-</p>
-
----
-
-## Travel Tools
-
-<p align="center">
-<img src="screenshots/tool.jpeg" width="900">
-</p>
-
-<p align="center">
-Built-in weather forecast, currency converter and interactive maps.
-</p>
-
----
-
-## Past Plans
-
-<p align="center">
-<img src="screenshots/pastplans.jpeg" width="900">
-</p>
-
-<p align="center">
-Access and manage previously created travel plans.
-</p>
-
----
-
-## Travelogue
-
-<p align="center">
-<img src="screenshots/travelogue.jpeg" width="900">
-</p>
-
-<p align="center">
-Document memorable moments and keep your travel experiences organized.
-</p>
+- World map home. Drag and pinch a map of every country. Dots are cities with starter plans; countries where you have a plan are highlighted.
+- 78 curated cities in 46 countries, each with a starter plan, plus search for any other place in the world through Open-Meteo geocoding.
+- Day-by-day plan. Add, edit and tick off activities by category, with optional photos.
+- Route map per day. Activities are geocoded with OpenStreetMap Nominatim (rate-limited and cached) and drawn as numbered pins with a route line.
+- Weather that always shows something. A 16-day forecast when the trip is close; otherwise the same calendar days from last year, labelled as such.
+- Currency converter preset to the destination's currency, with 35 currencies via Frankfurter.
+- Bookings and memories. Flights, reservations, notes, and a photo journal per trip. Photos are downscaled before saving so browser storage does not fill up.
+- PDF export with an embedded Overpass font, so Turkish characters print correctly. Plans can also be saved to and opened from JSON files.
+- AI planner (optional) that builds a plan only from verified OpenStreetMap places; the button appears only when the backend reports a configured key.
+- Turkish and English, light and dark themes, works offline for everything except maps, weather and rates. Fonts and libraries ship with the app.
 
 ---
 
@@ -166,21 +66,28 @@ validated itinerary JSON ──► planner UI
 
 - **Frontend:** plain HTML, CSS and JavaScript, split by feature with no build step. The same `www/` folder is served by the Node server and packaged for Android with Capacitor.
 - **Backend:** a dependency-free Node.js service. It keeps the NVIDIA key on the server, gathers verified places from OpenStreetMap, asks the model to arrange only those places, and validates the answer before returning it.
-- **Weather, currency and maps** come straight from Open-Meteo, Frankfurter and Leaflet/OpenStreetMap in the browser.
+- **Weather, currency, search and maps** come straight from Open-Meteo, Frankfurter, Nominatim and CARTO/OpenStreetMap tiles in the browser.
 
 ## Project layout
 
 ```text
 www/
-  index.html            markup only
-  css/app.css           styles, themes, print and mobile layout
-  js/i18n.js            Turkish and English strings
-  js/destinations.js    destination data and starter plans
-  js/state.js           trip state and local storage
-  js/render.js          day tickets, timeline and activity cards
-  js/ai-planner.js      AI itinerary dialog and backend detection
-  js/...                documents, archive, journal, currency, weather, map, PDF export
-  js/main.js            startup
+  index.html            shell; screens are rendered by the scripts below
+  css/app.css           design tokens, light/dark themes, mobile and desktop layout
+  js/cities.js          curated cities: names, coordinates, currency, starter plans
+  js/world-shapes.js    country outlines (Natural Earth projection), generated by tools/worldmap.py
+  js/world-map.js       SVG world map with pan, pinch zoom, tap targets and label placement
+  js/store.js           trips and journal in localStorage, migration from the previous version
+  js/home.js            home screen: map, place search, plans, starter routes
+  js/trip.js            trip screen: header, day strip, timeline, activity editor, menu
+  js/trip-map.js        Leaflet route map with queued, cached geocoding
+  js/documents.js       flights, reservations, notes
+  js/tools.js           weather and currency
+  js/memories.js        photo journal
+  js/ai-planner.js      AI plan form and backend detection
+  js/pdf-export.js      PDF export (jsPDF and fonts load on first use)
+  vendor/               Leaflet, jsPDF, PDF fonts and their licenses
+  fonts/                Overpass (SIL Open Font License)
 server/
   index.js              process entry point and graceful shutdown
   app.js                routes: /api/health, /api/ai-itinerary, static files
@@ -189,6 +96,7 @@ server/
   lib/rate-limit.js     per-client AI request limit
   lib/static.js         static file serving with content types and safe paths
 test/                   node:test suites with a fake upstream (no network needed)
+tools/worldmap.py       regenerates www/js/world-shapes.js from a GeoJSON file
 android/                Capacitor Android project
 ```
 
@@ -199,7 +107,7 @@ android/                Capacitor Android project
 | `GET` | `/api/health` | Status, uptime and whether the AI planner is configured. |
 | `POST` | `/api/ai-itinerary` | Builds a day-by-day plan from verified places. Returns `400` for invalid input, `413` for oversized bodies, `429` when rate limited, `502` for upstream errors and `503` when no key is configured. |
 
-The app checks `/api/health` on startup and only shows **AI ile Oluştur** when the AI planner is available.
+The app checks `/api/health` and only shows **AI ile doldur** when the AI planner is available.
 
 ---
 
@@ -268,20 +176,6 @@ npx cap copy android
 cd android
 ./gradlew assembleDebug   # android/app/build/outputs/apk/debug/app-debug.apk
 ```
-
----
-
-# Highlights
-
-- Responsive Web Application
-- Native Android Application
-- Shared Web & Mobile Codebase
-- Interactive Maps
-- Weather Forecast Integration
-- Currency Converter
-- Travel Planner
-- Roman-inspired visual style
-- Modern Responsive Design
 
 ---
 

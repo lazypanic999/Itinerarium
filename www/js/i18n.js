@@ -1,147 +1,233 @@
-/* ---------------- THEME & LANGUAGE ---------------- */
-let APP_LANG = localStorage.getItem('itinerarium-lang') || 'tr';
-let APP_THEME = localStorage.getItem('itinerarium-theme') || 'dark';
-
+/* Strings and formatting helpers. Turkish is the default language. */
 const I18N = {
-  tr:{
-    themeDark:'Koyu', themeLight:'Açık', langCode:'TR',
-    landingTitle:'Gezini planlamanın<br>basit ve keyifli<br>bir yolu',
-    landingSub:'Şehrini seç, günlerini oluştur. İstersen AI\'dan bir başlangıç noktası iste; uçuşların, rezervasyonların ve notların hep aynı yerde dursun.',
-    landingCta:'Planlamaya Başla →',
-    lf1:'AI ile saniyeler içinde tam rota', lf2:'Uçuş ve rezervasyonlarını sakla',
-    lf3:'Şık bir seyahat kitabı gibi PDF', lf4:'Hava durumu, döviz kuru, harita',
-    homeLink:'← Ana Sayfa',
-    heroSub:'Sizin için kurgulanan, saat saat ilerleyen bir yol arkadaşı. Her gün bir bilet, her bilet bir hatıra.',
-    lblCountry:'Ülke', lblCity:'Şehir', lblStart:'Başlangıç Tarihi', lblDayCount:'Gün Sayısı',
-    buildBtn:'Planı Oluştur / Güncelle', aiPlanBtn:'✨ AI ile Oluştur',
-    tabPlan:'🗓 Plan', tabDocs:'📋 Belgeler', tabTools:'🧰 Araçlar', tabArchive:'🗂 Geçmiş Planlar', tabJournal:'📖 Seyahatname',
-    hdrArchive:'Geçmiş Planlar', noTrips:'Henüz kaydedilmiş bir plan yok. Bir şehir planla, otomatik olarak burada görünecek.',
-    currentTrip:'Şu an açık', openTrip:'Aç', deleteTrip:'Sil',
-    hdrJournal:'Seyahatname', addJournal:'+ Anı ekle', noJournal:'Henüz bir anı eklemedin. Gezdiğin bir yerin fotoğrafını ve yorumunu ekle.',
-    lblJPhoto:'Fotoğraf', lblJPlace:'Yer', lblJDate:'Tarih', lblJRating:'Puan', lblJReview:'Yorum',
-    ph_jplace:'ör. Trevi Çeşmesi', ph_jreview:'Bu yer hakkında ne düşünüyorsun?', journalSave:'Kaydet',
-    hdrFlights:'Uçuşlar', hdrRes:'Rezervasyonlar', hdrNotes:'Notlar',
-    addFlight:'+ Uçuş ekle', addRes:'+ Rezervasyon ekle',
-    lblAirline:'Havayolu', lblFlNo:'Uçuş No', lblFlDate:'Tarih', lblDepArr:'Kalkış / Varış Saati',
-    lblFrom:'Nereden (Havalimanı)', lblTo:'Nereye (Havalimanı)', lblGate:'Terminal / Kapı', lblBaggage:'Bagaj Hakkı', lblConf:'Rezervasyon Kodu',
-    lblResType:'Tür', lblResName:'İsim', lblResDate:'Tarih', lblResConf:'Rezervasyon Kodu', lblResLink:'Link', lblResNote:'Not',
-    resTypes:{Hotel:'Otel', Airbnb:'Airbnb', Booking:'Booking', Restaurant:'Restoran', Train:'Tren', Museum:'Müze Bileti'},
-    notesPlaceholder:'Gezi ile ilgili aklında kalsın istediğin her şey...',
-    cancel:'Vazgeç', add:'Ekle', save:'Kaydet',
-    hdrCurrency:'Döviz Çevirici', lblAmount:'Miktar', lblCurFrom:'Kimden', lblCurTo:'Kime', convert:'Çevir',
-    currencyNote:'Frankfurter.app üzerinden anlık kur — Avrupa Merkez Bankası referans verisi.',
-    calculating:'Hesaplanıyor...', rateError:'Kur alınamadı, bağlantını kontrol et.',
-    hdrWeather:'Hava Durumu', weatherLoading:'Yükleniyor...', weatherNotFound:'Konum bulunamadı.',
-    weatherNoData:'Bu tarihler için tahmin henüz yok (çok uzak bir tarih olabilir).',
-    weatherError:'Hava durumu alınamadı.', weatherNote:'Open-Meteo üzerinden ücretsiz tahmin verisi.',
-    hdrMap:'Harita', mapNote:'Harita şehir merkezini gösteriyor. Haritayı iki parmakla yakınlaştırıp gezebilirsin.',
-    printBtn:'Yazdır', pdfBtn:'📄 Şık PDF', pdfPreparing:'Hazırlanıyor...', exportBtn:'Planı İndir (.json)', importBtn:'Planı Yükle',
-    statLine:(d,a)=>`${d} gün · ${a} aktivite planlandı`,
-    aiModalTitle:'AI ile Gezi Planı', lblBudget:'Günlük bütçe (yaklaşık, €)', lblTripType:'Seyahat tipi',
-    lblInterests:'İlgi alanları', lblFood:'Yemek tercihi', lblWalk:'Günlük yürüme sınırı',
-    aiGenerate:'Planı Oluştur',
-    aiHint:(city,n)=>`Şu an ${city} için ${n} günlük bir plan oluşturulacak. Mevcut aktivitelerin üzerine yazılacak.`,
-    aiPreparing:'AI rota hazırlıyor...', aiReady:'Plan hazır! Aktiviteler güncellendi.',
-    aiError:(m)=>`Bir şeyler ters gitti, tekrar dener misin? (${m})`,
-    newActivity:'Yeni Aktivite', editActivity:'Aktiviteyi Düzenle',
-    lblTime:'Saat', lblTitle:'Başlık', lblCategory:'Kategori', lblPlace:'Konum', lblNote:'Not', lblPhoto:'Fotoğraf',
-    pickPhoto:'Fotoğraf seç', removePhoto:'Kaldır',
-    addActivity:'+ Aktivite ekle', editTitle:'Düzenle', deleteTitle:'Sil',
-    emptyDay:'Bu gün için henüz bir şey planlanmadı.', emptyDayFirst:'Önce bir plan oluşturun.',
-    emptyFlights:'Henüz uçuş eklenmedi.', emptyRes:'Henüz rezervasyon eklenmedi.',
-    dayHead:(roman,date)=>`${roman}. Gün — ${date}`,
-    ph_placeAct:'ör. Pantheon ziyareti', ph_note:'küçük bir hatırlatma...',
-    importError:'Dosya okunamadı: geçerli bir plan dosyası seçtiğinizden emin olun.',
-    printEmpty:'Bu gün için planlanmış aktivite yok.', printTitleSuffix:'Planı',
-    pdfDayLabel:'Gün', pdfFlightsRes:'Uçuşlar & Rezervasyonlar', pdfFlights:'Uçuşlar', pdfReservations:'Rezervasyonlar',
-    pdfNotes:'Notlar', pdfEmptyDay:'Bu gün için planlanmış bir şey yok.', pdfFooter:'Itinerarium AI ile oluşturuldu',
-    pdfBagLabel:'Bagaj', pdfCodeLabel:'Kod', fileSuffixJson:'gezi-plani', fileSuffixPdf:'seyahat-plani',
-    delTitle:'Sil'
+  tr: {
+    searchPlaceholder: 'Nereye gidiyorsun?',
+    searchCurated: 'Hazır planı olan şehirler',
+    searchWorld: 'Dünyadaki diğer yerler',
+    searchEmpty: 'Bu isimde bir yer bulunamadı.',
+    searchOffline: 'Diğer yerleri aramak için internet bağlantısı gerekiyor.',
+    mapHint: 'Sürükle, yakınlaştır, bir noktaya dokun.',
+    randomCity: 'Rastgele bir şehir',
+    statsNone: 'Henüz plan yok. Haritadan bir şehir seç.',
+    stats: (trips, countries) => `${countries} ülkede ${trips} plan`,
+    yourTrips: 'Planların',
+    readyRoutes: 'Hazır rotalar',
+    regions: { all: 'Tümü', turkey: 'Türkiye', europe: 'Avrupa', asia: 'Asya', americas: 'Amerika', africa: 'Afrika', oceania: 'Okyanusya' },
+    daysCount: (n) => `${n} gün`,
+    planThisCity: 'Bu şehri planla',
+    openPlan: 'Plana git',
+    starterPlan: (n) => `${n} günlük hazır başlangıç planı var.`,
+    noStarterPlan: 'Hazır plan yok. Boş bir planla başlarsın, istersen AI ile doldurursun.',
+    countryNoCities: 'Bu ülke için henüz hazır rota yok.',
+    searchInCountry: (c) => `${c} içinde ara`,
+    close: 'Kapat',
+    countdownFuture: (n) => n === 1 ? 'Yarın' : `${n} gün kaldı`,
+    countdownToday: 'Bugün başlıyor',
+    countdownOngoing: (d) => `${d}. gün`,
+    countdownPast: 'Tamamlandı',
+    progress: (done, total) => `${done}/${total} aktivite`,
+    back: 'Planlar',
+    menu: 'Diğer işlemler',
+    editDates: 'Tarihleri değiştir',
+    dates: 'Tarihler',
+    startDate: 'Başlangıç',
+    dayCount: 'Gün sayısı',
+    save: 'Kaydet',
+    cancel: 'Vazgeç',
+    delete: 'Sil',
+    tabs: { plan: 'Plan', map: 'Harita', docs: 'Belgeler', tools: 'Araçlar', memories: 'Anılar' },
+    dayN: (n) => `${n}. gün`,
+    emptyDay: 'Bu gün boş. Bir aktivite ekle.',
+    addActivity: 'Aktivite ekle',
+    fillWithAI: 'AI ile doldur',
+    markDone: 'Yapıldı olarak işaretle',
+    markUndone: 'İşareti kaldır',
+    newActivity: 'Yeni aktivite',
+    editActivity: 'Aktiviteyi düzenle',
+    time: 'Saat', title: 'Ne yapacaksın?', category: 'Tür', place: 'Yer', note: 'Not', photo: 'Fotoğraf',
+    titlePlaceholder: 'Örn. Pantheon', placePlaceholder: 'Örn. Piazza della Rotonda', notePlaceholder: 'Bilet, saat, hatırlatma',
+    addPhoto: 'Fotoğraf ekle', removePhoto: 'Fotoğrafı kaldır',
+    cats: { muze: 'Müze', yemek: 'Yemek', gezi: 'Gezi', manzara: 'Manzara', ulasim: 'Ulaşım' },
+    exportPdf: 'PDF olarak indir', exportJson: 'Planı dosyaya kaydet', importJson: 'Dosyadan plan aç', deleteTrip: 'Planı sil',
+    confirmDeleteTrip: (c) => `${c} planı silinsin mi? Bu işlem geri alınamaz.`,
+    pdfPreparing: 'PDF hazırlanıyor',
+    importError: 'Bu dosya bir Itinerarium planı değil.',
+    storageFull: 'Telefonun depolama alanı doldu, son değişiklik kaydedilemedi. Birkaç fotoğrafı silmeyi dene.',
+    mapLoading: (n, total) => `Konumlar bulunuyor (${n}/${total})`,
+    mapNotFound: 'Haritada bulunamadı',
+    mapEmpty: 'Bu günün aktivitelerinde yer bilgisi yok.',
+    mapOffline: 'Harita için internet bağlantısı gerekiyor.',
+    flights: 'Uçuşlar', addFlight: 'Uçuş ekle', noFlights: 'Uçuş eklemedin.',
+    airline: 'Havayolu', flightNo: 'Uçuş no', date: 'Tarih', departs: 'Kalkış', arrives: 'Varış', from: 'Nereden', to: 'Nereye',
+    gate: 'Terminal / kapı', baggage: 'Bagaj', confirmation: 'Rezervasyon kodu',
+    stays: 'Rezervasyonlar', addStay: 'Rezervasyon ekle', noStays: 'Rezervasyon eklemedin.',
+    resType: 'Tür', resName: 'İsim', link: 'Bağlantı',
+    resTypes: { Hotel: 'Otel', Airbnb: 'Airbnb', Booking: 'Booking', Restaurant: 'Restoran', Train: 'Tren', Museum: 'Müze bileti' },
+    notes: 'Notlar', notesPlaceholder: 'Vize, adaptör, kimden ne alınacak...',
+    weather: 'Hava durumu',
+    weatherForecast: 'Open-Meteo tahmini.',
+    weatherLastYear: 'Tahmin henüz yok. Geçen yıl aynı günlerde hava böyleydi (Open-Meteo arşivi).',
+    weatherError: 'Hava durumu alınamadı. Bağlantını kontrol et.',
+    currency: 'Döviz',
+    amount: 'Tutar',
+    rateNote: (date) => `Frankfurter kuru, ${date}.`,
+    rateError: 'Kur alınamadı. Bağlantını kontrol et.',
+    swap: 'Para birimlerini değiştir',
+    memories: 'Anılar', addMemory: 'Anı ekle', noMemories: 'Bu gezide gittiğin bir yerin fotoğrafını ve birkaç cümleni ekle.',
+    rating: 'Puan', review: 'Ne düşündün?', reviewPlaceholder: 'Kısa bir not',
+    aiTitle: 'AI ile plan', aiHint: (city, n) => `${city} için ${n} günlük plan hazırlanacak. Mevcut aktivitelerin yerine geçer.`,
+    aiStart: 'Başlangıç noktası', aiStartPh: 'Örn. otelin ya da havalimanı', aiBudget: 'Günlük bütçe (€)', aiType: 'Kiminle?',
+    aiInterests: 'İlgi alanları', aiInterestsPh: 'Örn. tarih, sokak yemekleri, doğa', aiFood: 'Yemek tercihi', aiFoodPh: 'Örn. vejetaryen',
+    aiWalk: 'Yürüme', aiPace: 'Tempo', aiGenerate: 'Planı oluştur', aiPreparing: 'Plan hazırlanıyor, bu 30 saniye kadar sürebilir.',
+    aiReady: 'Plan hazır.', aiError: (m) => `Plan oluşturulamadı: ${m}`,
+    aiUnreachable: 'AI planlayıcıya ulaşılamadı. Planı elle oluşturabilirsin.',
+    aiTypes: { 'romantik çift': 'Partnerimle', 'çocuklu aile': 'Çocuklu aile', 'solo traveller': 'Tek başıma', 'arkadaş grubu': 'Arkadaşlarla' },
+    levels: { 'düşük': 'Az', 'orta': 'Orta', 'yüksek': 'Çok' }, paces: { slow: 'Sakin', medium: 'Dengeli', fast: 'Yoğun' },
+    theme: 'Tema', themeLight: 'Açık tema', themeDark: 'Koyu tema', language: 'Dil',
+    customPlace: 'Kendi eklediğin yer',
+    credits: 'Harita: Natural Earth. Hava durumu: Open-Meteo. Kur: Frankfurter. Yerler: OpenStreetMap.',
+    tripNamePh: 'Bu geziye bir ad ver', tripNameLabel: 'Gezi adı',
+    pdfFlightsStays: 'Uçuşlar ve rezervasyonlar', pdfNotes: 'Notlar', pdfEmptyDay: 'Bu gün boş.', fileSuffix: 'gezi-plani'
   },
-  en:{
-    themeDark:'Dark', themeLight:'Light', langCode:'EN',
-    landingTitle:'A simple, enjoyable<br>way to plan<br>your trip',
-    landingSub:'Pick your city, build your days. Ask AI for a starting point if you want; keep flights, reservations, and notes all in one place.',
-    landingCta:'Start Planning →',
-    lf1:'A full route from AI in seconds', lf2:'Keep flights and reservations',
-    lf3:'A polished PDF travel book', lf4:'Weather, exchange rates, map',
-    homeLink:'← Home',
-    heroSub:'A companion built just for you, moving hour by hour. Every day a ticket, every ticket a memory.',
-    lblCountry:'Country', lblCity:'City', lblStart:'Start Date', lblDayCount:'Number of Days',
-    buildBtn:'Build / Update Plan', aiPlanBtn:'✨ Generate with AI',
-    tabPlan:'🗓 Plan', tabDocs:'📋 Documents', tabTools:'🧰 Tools', tabArchive:'🗂 Past Plans', tabJournal:'📖 Travelogue',
-    hdrArchive:'Past Plans', noTrips:'No saved plans yet. Plan a city and it will automatically appear here.',
-    currentTrip:'Currently open', openTrip:'Open', deleteTrip:'Delete',
-    hdrJournal:'Travelogue', addJournal:'+ Add memory', noJournal:'No memories added yet. Add a photo and review of a place you visited.',
-    lblJPhoto:'Photo', lblJPlace:'Place', lblJDate:'Date', lblJRating:'Rating', lblJReview:'Review',
-    ph_jplace:'e.g. Trevi Fountain', ph_jreview:'What did you think of this place?', journalSave:'Save',
-    hdrFlights:'Flights', hdrRes:'Reservations', hdrNotes:'Notes',
-    addFlight:'+ Add flight', addRes:'+ Add reservation',
-    lblAirline:'Airline', lblFlNo:'Flight No', lblFlDate:'Date', lblDepArr:'Departure / Arrival Time',
-    lblFrom:'From (Airport)', lblTo:'To (Airport)', lblGate:'Terminal / Gate', lblBaggage:'Baggage Allowance', lblConf:'Confirmation Code',
-    lblResType:'Type', lblResName:'Name', lblResDate:'Date', lblResConf:'Confirmation Code', lblResLink:'Link', lblResNote:'Note',
-    resTypes:{Hotel:'Hotel', Airbnb:'Airbnb', Booking:'Booking', Restaurant:'Restaurant', Train:'Train', Museum:'Museum Ticket'},
-    notesPlaceholder:'Anything about the trip you want to remember...',
-    cancel:'Cancel', add:'Add', save:'Save',
-    hdrCurrency:'Currency Converter', lblAmount:'Amount', lblCurFrom:'From', lblCurTo:'To', convert:'Convert',
-    currencyNote:'Live rates via Frankfurter.app — European Central Bank reference data.',
-    calculating:'Calculating...', rateError:'Could not fetch rate, check your connection.',
-    hdrWeather:'Weather', weatherLoading:'Loading...', weatherNotFound:'Location not found.',
-    weatherNoData:'No forecast yet for these dates (they may be too far ahead).',
-    weatherError:'Could not fetch weather.', weatherNote:'Free forecast data via Open-Meteo.',
-    hdrMap:'Map', mapNote:'The map is centered on the city. Pinch to zoom and explore.',
-    printBtn:'Print', pdfBtn:'📄 Elegant PDF', pdfPreparing:'Preparing...', exportBtn:'Download Plan (.json)', importBtn:'Load Plan',
-    statLine:(d,a)=>`${d} days · ${a} activities planned`,
-    aiModalTitle:'AI Trip Plan', lblBudget:'Daily budget (approx., €)', lblTripType:'Trip type',
-    lblInterests:'Interests', lblFood:'Food preference', lblWalk:'Daily walking limit',
-    aiGenerate:'Generate Plan',
-    aiHint:(city,n)=>`A ${n}-day plan for ${city} will be generated now. Existing activities will be overwritten.`,
-    aiPreparing:'AI is preparing your route...', aiReady:'Plan ready! Activities updated.',
-    aiError:(m)=>`Something went wrong, want to try again? (${m})`,
-    newActivity:'New Activity', editActivity:'Edit Activity',
-    lblTime:'Time', lblTitle:'Title', lblCategory:'Category', lblPlace:'Place', lblNote:'Note', lblPhoto:'Photo',
-    pickPhoto:'Choose photo', removePhoto:'Remove',
-    addActivity:'+ Add activity', editTitle:'Edit', deleteTitle:'Delete',
-    emptyDay:'Nothing planned for this day yet.', emptyDayFirst:'Build a plan first.',
-    emptyFlights:'No flights added yet.', emptyRes:'No reservations added yet.',
-    dayHead:(roman,date)=>`Day ${roman} — ${date}`,
-    ph_placeAct:'e.g. Pantheon visit', ph_note:'a little reminder...',
-    importError:'Could not read the file: make sure you selected a valid plan file.',
-    printEmpty:'No activities planned for this day.', printTitleSuffix:'Plan',
-    pdfDayLabel:'Day', pdfFlightsRes:'Flights & Reservations', pdfFlights:'Flights', pdfReservations:'Reservations',
-    pdfNotes:'Notes', pdfEmptyDay:'Nothing planned for this day.', pdfFooter:'Created with Itinerarium AI',
-    pdfBagLabel:'Baggage', pdfCodeLabel:'Code', fileSuffixJson:'trip-plan', fileSuffixPdf:'travel-plan',
-    delTitle:'Delete'
+  en: {
+    searchPlaceholder: 'Where are you going?',
+    searchCurated: 'Cities with starter plans',
+    searchWorld: 'Other places in the world',
+    searchEmpty: 'No place found with that name.',
+    searchOffline: 'Connect to the internet to search other places.',
+    mapHint: 'Drag, zoom, tap a dot.',
+    randomCity: 'Random city',
+    statsNone: 'No plans yet. Pick a city on the map.',
+    stats: (trips, countries) => `${trips} ${trips === 1 ? 'plan' : 'plans'} in ${countries} ${countries === 1 ? 'country' : 'countries'}`,
+    yourTrips: 'Your plans',
+    readyRoutes: 'Starter plans',
+    regions: { all: 'All', turkey: 'Türkiye', europe: 'Europe', asia: 'Asia', americas: 'Americas', africa: 'Africa', oceania: 'Oceania' },
+    daysCount: (n) => `${n} ${n === 1 ? 'day' : 'days'}`,
+    planThisCity: 'Plan this city',
+    openPlan: 'Open plan',
+    starterPlan: (n) => `Comes with a ${n}-day starter plan.`,
+    noStarterPlan: 'No starter plan. You start empty and can fill it with AI.',
+    countryNoCities: 'No starter plans for this country yet.',
+    searchInCountry: (c) => `Search in ${c}`,
+    close: 'Close',
+    countdownFuture: (n) => n === 1 ? 'Tomorrow' : `In ${n} days`,
+    countdownToday: 'Starts today',
+    countdownOngoing: (d) => `Day ${d}`,
+    countdownPast: 'Done',
+    progress: (done, total) => `${done}/${total} activities`,
+    back: 'Plans',
+    menu: 'More actions',
+    editDates: 'Change dates',
+    dates: 'Dates',
+    startDate: 'Start',
+    dayCount: 'Days',
+    save: 'Save',
+    cancel: 'Cancel',
+    delete: 'Delete',
+    tabs: { plan: 'Plan', map: 'Map', docs: 'Bookings', tools: 'Tools', memories: 'Memories' },
+    dayN: (n) => `Day ${n}`,
+    emptyDay: 'Nothing planned. Add an activity.',
+    addActivity: 'Add activity',
+    fillWithAI: 'Fill with AI',
+    markDone: 'Mark as done',
+    markUndone: 'Mark as not done',
+    newActivity: 'New activity',
+    editActivity: 'Edit activity',
+    time: 'Time', title: 'What will you do?', category: 'Type', place: 'Place', note: 'Note', photo: 'Photo',
+    titlePlaceholder: 'E.g. Pantheon', placePlaceholder: 'E.g. Piazza della Rotonda', notePlaceholder: 'Tickets, hours, reminders',
+    addPhoto: 'Add photo', removePhoto: 'Remove photo',
+    cats: { muze: 'Museum', yemek: 'Food', gezi: 'Sightseeing', manzara: 'Viewpoint', ulasim: 'Transport' },
+    exportPdf: 'Download as PDF', exportJson: 'Save plan to a file', importJson: 'Open plan from a file', deleteTrip: 'Delete plan',
+    confirmDeleteTrip: (c) => `Delete the ${c} plan? This cannot be undone.`,
+    pdfPreparing: 'Preparing PDF',
+    importError: 'This file is not an Itinerarium plan.',
+    storageFull: 'Storage is full, so the last change was not saved. Try removing a few photos.',
+    mapLoading: (n, total) => `Finding places (${n}/${total})`,
+    mapNotFound: 'Not found on the map',
+    mapEmpty: 'None of this day\'s activities have a place.',
+    mapOffline: 'The map needs an internet connection.',
+    flights: 'Flights', addFlight: 'Add flight', noFlights: 'No flights yet.',
+    airline: 'Airline', flightNo: 'Flight no', date: 'Date', departs: 'Departs', arrives: 'Arrives', from: 'From', to: 'To',
+    gate: 'Terminal / gate', baggage: 'Baggage', confirmation: 'Confirmation code',
+    stays: 'Reservations', addStay: 'Add reservation', noStays: 'No reservations yet.',
+    resType: 'Type', resName: 'Name', link: 'Link',
+    resTypes: { Hotel: 'Hotel', Airbnb: 'Airbnb', Booking: 'Booking', Restaurant: 'Restaurant', Train: 'Train', Museum: 'Museum ticket' },
+    notes: 'Notes', notesPlaceholder: 'Visa, adapter, gifts to buy...',
+    weather: 'Weather',
+    weatherForecast: 'Forecast by Open-Meteo.',
+    weatherLastYear: 'No forecast yet. This is how the same days looked last year (Open-Meteo archive).',
+    weatherError: 'Could not load the weather. Check your connection.',
+    currency: 'Currency',
+    amount: 'Amount',
+    rateNote: (date) => `Frankfurter rate, ${date}.`,
+    rateError: 'Could not load the rate. Check your connection.',
+    swap: 'Swap currencies',
+    memories: 'Memories', addMemory: 'Add memory', noMemories: 'Add a photo and a few lines about a place you visited on this trip.',
+    rating: 'Rating', review: 'What did you think?', reviewPlaceholder: 'A short note',
+    aiTitle: 'Plan with AI', aiHint: (city, n) => `A ${n}-day plan for ${city} will replace your current activities.`,
+    aiStart: 'Starting point', aiStartPh: 'E.g. your hotel or the airport', aiBudget: 'Daily budget (€)', aiType: 'Who with?',
+    aiInterests: 'Interests', aiInterestsPh: 'E.g. history, street food, nature', aiFood: 'Food preference', aiFoodPh: 'E.g. vegetarian',
+    aiWalk: 'Walking', aiPace: 'Pace', aiGenerate: 'Create plan', aiPreparing: 'Creating your plan. This can take about 30 seconds.',
+    aiReady: 'Plan ready.', aiError: (m) => `Could not create the plan: ${m}`,
+    aiUnreachable: 'The AI planner could not be reached. You can still plan by hand.',
+    aiTypes: { 'romantik çift': 'With my partner', 'çocuklu aile': 'Family with kids', 'solo traveller': 'Solo', 'arkadaş grubu': 'With friends' },
+    levels: { 'düşük': 'Little', 'orta': 'Some', 'yüksek': 'A lot' }, paces: { slow: 'Relaxed', medium: 'Balanced', fast: 'Packed' },
+    theme: 'Theme', themeLight: 'Light theme', themeDark: 'Dark theme', language: 'Language',
+    customPlace: 'Place you added',
+    credits: 'Map: Natural Earth. Weather: Open-Meteo. Rates: Frankfurter. Places: OpenStreetMap.',
+    tripNamePh: 'Name this trip', tripNameLabel: 'Trip name',
+    pdfFlightsStays: 'Flights and reservations', pdfNotes: 'Notes', pdfEmptyDay: 'Nothing planned.', fileSuffix: 'trip-plan'
   }
 };
-function t(key){ return I18N[APP_LANG][key]; }
 
+let APP_LANG = (() => { try { return localStorage.getItem('itinerarium-lang') || 'tr'; } catch { return 'tr'; } })();
 
-const ICONS = {
-  muze: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M4 21V10M20 21V10M2 10l10-6 10 6M6 10v7M10 10v7M14 10v7M18 10v7"/></svg>',
-  yemek: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2v8a2 2 0 002 2 2 2 0 002-2V2M8 12v10M16 2c-1.5 1.5-2 3-2 5s.5 3.5 2 5v9"/></svg>',
-  gezi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-6.5-7-11.5A7 7 0 0119 9.5C19 14.5 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.2"/></svg>',
-  manzara: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 17.5s-6-4-6-8.2A6 6 0 0112 3a6 6 0 016 6.3c0 4.2-6 8.2-6 8.2z"/><path d="M9 9.3l2 2 4-4"/></svg>',
-  ulasim: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="12" rx="2"/><path d="M4 12h16M8 20l-1.5 2M16 20l1.5 2"/><circle cx="8" cy="16" r="0.5" fill="currentColor"/><circle cx="16" cy="16" r="0.5" fill="currentColor"/></svg>'
-};
-const CATS = {
-  muze:   {label:'Müze',           en:'Museum',        color:'var(--pino)'},
-  yemek:  {label:'Yemek',          en:'Food',          color:'var(--rosa)'},
-  gezi:   {label:'Gezi / Yürüyüş', en:'Sightseeing',   color:'var(--gold)'},
-  manzara:{label:'Manzara / Özel', en:'Viewpoint',     color:'var(--rosso)'},
-  ulasim: {label:'Ulaşım',         en:'Transport',     color:'var(--blu)'}
-};
-function catLabel(k){
-  const c = CATS[k] || CATS.gezi;
-  return APP_LANG === 'en' ? c.en : c.label;
+function t(key) { return I18N[APP_LANG][key]; }
+function locale() { return APP_LANG === 'en' ? 'en-GB' : 'tr-TR'; }
+
+function cityName(place) {
+  if (!place) return '';
+  return (place.name && (place.name[APP_LANG] || place.name.tr || place.name.en)) || '';
 }
-const TR_DAYS = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
-const TR_MONTHS = ['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
-const EN_DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-const EN_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-function toRoman(n){
-  const map=[[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];
-  let res=''; for(const [v,s] of map){ while(n>=v){res+=s; n-=v;} } return res;
+
+const regionNames = {};
+function countryName(cc, fallback) {
+  if (!cc) return fallback || '';
+  try {
+    regionNames[APP_LANG] = regionNames[APP_LANG] || new Intl.DisplayNames([locale()], { type: 'region' });
+    return regionNames[APP_LANG].of(cc.toUpperCase()) || fallback || cc.toUpperCase();
+  } catch {
+    return fallback || cc.toUpperCase();
+  }
 }
-function fmtDate(d){ const months = APP_LANG==='en' ? EN_MONTHS : TR_MONTHS; return `${d.getDate()} ${months[d.getMonth()]}`; }
-function uid(){ return Math.random().toString(36).slice(2,9); }
+
+function parseDate(str) { return new Date(str + 'T00:00:00'); }
+function toDateStr(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function addDays(str, n) { const d = parseDate(str); d.setDate(d.getDate() + n); return toDateStr(d); }
+function todayStr() { return toDateStr(new Date()); }
+function daysBetween(a, b) { return Math.round((parseDate(b) - parseDate(a)) / 86400000); }
+
+function fmtDay(str, opts) {
+  return parseDate(str).toLocaleDateString(locale(), opts || { day: 'numeric', month: 'short' });
+}
+function fmtRange(start, end) {
+  const a = parseDate(start), b = parseDate(end);
+  const sameMonth = a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear();
+  if (start === end) return fmtDay(start, { day: 'numeric', month: 'long' });
+  if (sameMonth) return `${a.getDate()}–${b.toLocaleDateString(locale(), { day: 'numeric', month: 'long' })}`;
+  return `${fmtDay(start, { day: 'numeric', month: 'short' })} – ${fmtDay(end, { day: 'numeric', month: 'short' })}`;
+}
+function weekday(str, style) { return parseDate(str).toLocaleDateString(locale(), { weekday: style || 'short' }); }
+
+function uid() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3); }
+
+function escapeHtml(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function normalizeText(s) {
+  return String(s || '').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ı/g, 'i');
+}
