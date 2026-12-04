@@ -29,7 +29,7 @@ Pick a city on the world map, get a starter plan, and shape it day by day. Itine
 
 <p align="center">
 <a href="docs/itinerarium-promo.mp4"><img src="docs/itinerarium-promo.gif" width="270" alt="Itinerarium promo"></a><br>
-<sub><a href="docs/itinerarium-promo.mp4">Watch the 45-second promo with sound</a></sub>
+<sub><a href="docs/itinerarium-promo.mp4">Watch the 80-second live demo with sound</a></sub>
 </p>
 
 <p align="center">
