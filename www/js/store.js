@@ -16,7 +16,7 @@ const Store = (() => {
   function newTrip(place, start, plan) {
     const days = (plan && plan.length ? plan : [[], [], []]).map((acts, i) => ({
       date: addDays(start, i),
-      activities: acts.map((a) => ({ id: uid(), time: a.time, title: a.title, cat: a.cat, place: a.place || '', note: a.note || '', done: false, photo: null }))
+      activities: acts.map((a) => ({ id: uid(), time: a.time, title: a.title, cat: a.cat, place: a.place || '', note: a.note || '', done: false, photo: null, ...(a.tier ? { tier: a.tier, kind: a.kind, dish: a.dish } : {}) }))
     }));
     return { id: uid(), place, title: '', days, flights: [], reservations: [], notes: '', createdAt: Date.now(), updatedAt: Date.now() };
   }
@@ -74,9 +74,10 @@ const Store = (() => {
     placeFromCity,
     trips() { return Object.values(load().trips).sort((a, b) => (a.days[0]?.date || '').localeCompare(b.days[0]?.date || '')); },
     trip(id) { return load().trips[id] || null; },
-    createTrip(place, plan) {
+    createTrip(place, plan, prefs) {
       const start = addDays(todayStr(), 21);
       const trip = newTrip(place, start, plan);
+      if (prefs) trip.prefs = prefs;
       load().trips[trip.id] = trip;
       save();
       return trip;

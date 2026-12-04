@@ -164,10 +164,21 @@ const Home = (() => {
         <div class="mini-spots" id="miniSpots"></div>
         <p>${escapeHtml(t('starterPlan')(c.plan.length))}</p>
         <ol class="plan-preview">${preview}</ol>
-        <button class="btn primary block" id="planCity">${trip ? t('openPlan') : t('planThisCity')}</button>`,
+        ${trip ? `<button class="btn primary block" id="planCity">${t('openPlan')}</button>`
+          : `<button class="btn primary block" id="personalPlan">${icon('spark')}<span>${t('personalPlan')}</span></button>
+             <button class="btn block" id="planCity">${t('starterStart')}</button>`}`,
       onClose: () => { map && map.highlightCountry(null); if (!location.hash.startsWith('#/trip')) applyPlaceTheme(null); },
       render(body) {
         Explore.preview(body.querySelector('#miniSpots'), id);
+        drawArt(body.querySelector('.sheet-art svg'));
+        const personal = body.querySelector('#personalPlan');
+        if (personal) personal.addEventListener('click', () => {
+          Planner.open(id, null, (prefs) => {
+            const tr = Store.createTrip(Store.placeFromCity(id), Planner.generate(id, prefs, prefs.days), prefs);
+            Router.go('trip/' + tr.id);
+            setTimeout(() => toast(t('planReady')), 400);
+          });
+        });
         body.querySelector('#planCity').addEventListener('click', () => {
           const tr = trip || Store.createTrip(Store.placeFromCity(id), c.plan);
           Sheet.close();

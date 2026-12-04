@@ -106,3 +106,30 @@ function downloadBlob(blob, filename) {
 }
 
 function slug(s) { return normalizeText(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'plan'; }
+
+/* Links that let people see a place through other travellers' eyes. */
+function socialLinks(query, tag) {
+  const q = encodeURIComponent(query);
+  const hashtag = encodeURIComponent(normalizeText(tag || query.split(' ').slice(0, 3).join('')).replace(/[^a-z0-9]/g, ''));
+  return `
+    <a class="social" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">${icon('map')}<span>${APP_LANG === 'en' ? 'Maps' : 'Harita'}</span></a>
+    <a class="social" href="https://www.tiktok.com/search?q=${q}" target="_blank" rel="noopener">${icon('play')}<span>TikTok</span></a>
+    <a class="social" href="https://www.instagram.com/explore/tags/${hashtag}/" target="_blank" rel="noopener">${icon('camera')}<span>Instagram</span></a>`;
+}
+
+/* Draws a line illustration as if inked by hand. Uses stroke-dashoffset only, so it stays cheap. */
+function drawArt(svg) {
+  if (!svg || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  const paths = [...svg.querySelectorAll('path')];
+  paths.forEach((p, i) => {
+    let len = 0;
+    try { len = p.getTotalLength(); } catch { return; }
+    if (!len) return;
+    p.style.strokeDasharray = `${len} ${len}`;
+    p.style.strokeDashoffset = String(len);
+    p.getBoundingClientRect();
+    p.style.transition = `stroke-dashoffset ${(1.6 + i * 0.25).toFixed(2)}s cubic-bezier(.45, .05, .25, 1) ${(i * 0.18).toFixed(2)}s`;
+    requestAnimationFrame(() => { p.style.strokeDashoffset = '0'; });
+    p.addEventListener('transitionend', () => { p.style.strokeDasharray = ''; p.style.strokeDashoffset = ''; p.style.transition = ''; }, { once: true });
+  });
+}

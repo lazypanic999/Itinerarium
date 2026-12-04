@@ -46,6 +46,7 @@ const Trip = (() => {
           <span>${escapeHtml(t('daysCount')(trip.days.length))}</span>
           ${icon('edit', 'small')}
         </button>
+        ${trip.prefs ? `<p class="prefs-line">${escapeHtml(Planner.summary(trip.prefs))}</p>` : ''}
       </section>
       <div class="tab-body" id="tabBody"></div>
       <nav class="tabbar" aria-label="Sekmeler">
@@ -56,6 +57,11 @@ const Trip = (() => {
     app.querySelector('#editDates').addEventListener('click', openDates);
     app.querySelector('#tripMenu').addEventListener('click', openMenu);
 
+    if (isNewTrip) {
+      app.classList.add('enter');
+      drawArt(app.querySelector('.hero-art svg'));
+      setTimeout(() => app.classList.remove('enter'), 1400);
+    }
     const body = app.querySelector('#tabBody');
     if (tab === 'plan') renderPlan(body);
     if (tab === 'map') TripMap.render(body, trip, activeDay, (d) => { activeDay = d; });
@@ -74,7 +80,7 @@ const Trip = (() => {
     return `<div class="day-strip" role="tablist">${trip.days.map((d, i) => {
       const count = d.activities.length;
       const done = count && d.activities.every((a) => a.done);
-      return `<button role="tab" class="ticket${i === activeDay ? ' active' : ''}${done ? ' complete' : ''}" data-day="${i}" aria-selected="${i === activeDay}">
+      return `<button role="tab" class="ticket${i === activeDay ? ' active' : ''}${done ? ' complete' : ''}" data-day="${i}" aria-selected="${i === activeDay}" style="--i:${i}">
         <span class="t-count">${count || ''}</span>
         <span class="t-roman">${toRoman(i + 1)}</span>
         <span class="t-date">${escapeHtml(weekday(d.date))} ${parseDate(d.date).getDate()}</span>
@@ -96,13 +102,29 @@ const Trip = (() => {
         <h2>${escapeHtml(t('dayN')(toRoman(activeDay + 1)))}</h2>
         <span>${escapeHtml(fmtDay(day.date, { weekday: 'long', day: 'numeric', month: 'long' }))}</span>
       </div>
-      ${acts.length ? `<ol class="timeline">${acts.map(activityItem).join('')}</ol>` : `<p class="empty">${t('emptyDay')}</p>`}
+      ${acts.length ? `<ol class="timeline">${acts.map((a, i) => activityItem(a, i)).join('')}</ol>` : `<p class="empty">${t('emptyDay')}</p>`}
       <div class="plan-actions">
         <button class="btn primary" id="addActivity">${icon('plus')}<span>${t('addActivity')}</span></button>
+        ${Planner.hasGuide(trip.place.id) ? `<button class="btn" id="personalize">${icon('spark')}<span>${t('personalize')}</span></button>` : ''}
         <button class="btn" id="aiFill" hidden>${icon('spark')}<span>${t('fillWithAI')}</span></button>
       </div>`;
     bindDayStrip(body, () => renderPlan(body));
     body.querySelector('#addActivity').addEventListener('click', () => openActivity(null));
+    const pers = body.querySelector('#personalize');
+    if (pers) pers.addEventListener('click', () => {
+      Planner.open(trip.place.id, trip.prefs, (prefs) => {
+        const hasActs = trip.days.some((d) => d.activities.length);
+        if (hasActs && !confirm(t('confirmReplace'))) return;
+        const start = trip.days[0]?.date || addDays(todayStr(), 21);
+        const plan = Planner.generate(trip.place.id, prefs, prefs.days);
+        trip.days = plan.map((acts, i) => ({ date: addDays(start, i), activities: acts }));
+        trip.prefs = prefs;
+        activeDay = 0;
+        save();
+        render(trip.id, 'plan');
+        toast(t('planReady'));
+      });
+    });
     const ai = body.querySelector('#aiFill');
     AIPlanner.available().then((ok) => { ai.hidden = !ok; });
     ai.addEventListener('click', () => AIPlanner.open(trip, () => { save(); renderPlan(body); }));
@@ -113,6 +135,7 @@ const Trip = (() => {
       save();
       const li = b.closest('li');
       li.classList.toggle('done', a.done);
+      if (a.done) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
       b.setAttribute('aria-pressed', String(a.done));
       b.setAttribute('aria-label', a.done ? t('markUndone') : t('markDone'));
       body.querySelector(`.ticket[data-day="${activeDay}"]`).classList.toggle('complete', day.activities.every((x) => x.done));
@@ -120,15 +143,15 @@ const Trip = (() => {
     body.querySelectorAll('[data-open]').forEach((el) => el.addEventListener('click', () => openActivity(el.dataset.open)));
   }
 
-  function activityItem(a) {
+  function activityItem(a, i) {
     const cat = CATEGORY_KEYS.includes(a.cat) ? a.cat : 'gezi';
     return `
-      <li class="act cat-${cat}${a.done ? ' done' : ''}">
+      <li class="act cat-${cat}${a.done ? ' done' : ''}" style="--i:${i || 0}">
         <button class="act-check" data-toggle="${a.id}" aria-pressed="${!!a.done}" aria-label="${a.done ? t('markUndone') : t('markDone')}">${icon('check')}</button>
         <button class="act-main" data-open="${a.id}">
           <span class="act-time">${escapeHtml(a.time)}</span>
           <span class="act-title">${escapeHtml(a.title)}</span>
-          <span class="act-meta">${icon(cat, 'small')}<span>${escapeHtml(t('cats')[cat])}${a.place ? ', ' + escapeHtml(a.place) : ''}</span></span>
+          <span class="act-meta">${icon(cat, 'small')}<span>${escapeHtml(t('cats')[cat])}${a.place ? ', ' + escapeHtml(a.place) : ''}</span>${a.tier ? `<span class="tier t${a.tier}">${'€'.repeat(a.tier)}</span>` : ''}</span>
           ${a.note ? `<span class="act-note">${escapeHtml(a.note)}</span>` : ''}
           ${a.photo ? `<img class="act-photo" src="${a.photo}" alt="">` : ''}
         </button>
@@ -157,6 +180,7 @@ const Trip = (() => {
             <label class="btn small">${icon('memories')}<span>${t('addPhoto')}</span><input type="file" accept="image/*" id="photoInput" hidden></label>
             <button type="button" class="btn small ghost" id="photoRemove" ${photo ? '' : 'hidden'}>${t('removePhoto')}</button>
           </div>
+          ${a ? `<div class="social-row">${socialLinks(`${a.kind === 'food' ? a.title : a.title} ${cityName(trip.place)}`)}</div>` : ''}
           <div class="form-actions">
             ${a ? `<button type="button" class="btn danger ghost" id="actDelete">${icon('trash')}<span>${t('delete')}</span></button>` : ''}
             <button type="submit" class="btn primary">${t('save')}</button>
