@@ -28,6 +28,11 @@ Pick a city on the world map, get a starter plan, and shape it day by day. Itine
 **Download the latest Android build:** [Itinerarium.apk](https://github.com/lazypanic999/Itinerarium/releases/tag/android-latest)
 
 <p align="center">
+<a href="docs/itinerarium-promo.mp4"><img src="docs/itinerarium-promo.gif" width="270" alt="Itinerarium promo"></a><br>
+<sub><a href="docs/itinerarium-promo.mp4">Watch the 45-second promo with sound</a></sub>
+</p>
+
+<p align="center">
 <img src="screenshots/home.jpg" width="220">
 <img src="screenshots/plan.jpg" width="220">
 <img src="screenshots/explore.jpg" width="220">
@@ -49,11 +54,19 @@ Every country dresses the app in its own pattern and tones, and every city has i
 - A pocket handbook per country: emergency number, plug type, tap water, tipping, driving side, local tricks and scams to avoid, plus a phrasebook in 31 languages with pronunciation. Tap a phrase to show it full screen to a waiter, or hear it where the device supports speech.
 - Plans for any length: after the main sights, the planner walks you through neighbourhoods and every fourth day suggests a day trip. Extending the dates fills the new days automatically.
 - A route map per day: activities are placed with Wikipedia coordinates, Photon or Nominatim (queued and cached) and drawn as numbered pins with a route line.
+- Route optimisation: places that are close to each other land on the same day, each day is ordered by walking distance, and lunch and dinner move to the day whose sights are nearest. It runs after the wizard and from the plan's Route button.
+- Near me: the city's sights, restaurants and your own plan sorted by distance from where you stand, with walking time and a one-tap walking route in Google Maps. Uses the Capacitor Geolocation plugin in the app and the browser's location on the web.
+- Offline trips: "Download this trip" stores photos, place coordinates, map tiles around your route (zoom 12 to 16, capped at 450 tiles), the weather and exchange rates, so the plan, map and handbook keep working without a connection.
+- Reminders: in the Android app, a local notification 30 minutes before each activity.
+- Spending: add what you spend in any currency and see it in Turkish lira, with a daily budget bar per day and a breakdown by category.
+- Visa info for holders of an ordinary Turkish passport for every curated country: visa free, e-visa, online permit, visa on arrival or visa needed, with the allowed stay, notes such as K-ETA or Thailand's TDAC, a link to the official source and the date it was last checked (December 2026). Rules change, so the card always says to check before you go.
+- A trip summary card: a 1080x1920 story image with the city drawing, a route sketch of every day, stats and photos, shared straight to Instagram or WhatsApp through the share sheet.
 - Weather that always shows something: a 16-day forecast when the trip is close, otherwise the same days from last year, labelled as such. A currency converter preset to the destination's currency, with 35 currencies.
 - Flights, reservations, notes and a photo journal per trip. Photos are downscaled before saving so browser storage does not fill up.
 - PDF export with embedded Jost and Cormorant Garamond, so Turkish characters print correctly. Plans can be saved to and opened from JSON files.
 - An optional AI planner that builds a plan only from verified OpenStreetMap places; its button appears only when the backend reports a configured key.
-- Turkish and English, dark and light themes. Fonts and libraries ship with the app; maps, weather, rates and photos need a connection.
+- Turkish and English, dark and light themes. Fonts and libraries ship with the app; maps, weather, rates and photos need a connection unless the trip has been downloaded.
+- PDF, JSON and the summary card are saved through the Android share sheet in the app (Filesystem and Share plugins), and downloaded as files on the web.
 
 ---
 
@@ -94,7 +107,15 @@ www/
   js/store.js           trips and journal in localStorage, migration from the previous version
   js/home.js            home screen: map, place search, plans, starter routes
   js/trip.js            trip screen: header, day strip, timeline, activity editor, menu
-  js/trip-map.js        Leaflet route map with queued, cached geocoding
+  js/trip-map.js        Leaflet route map
+  js/geo.js             queued, cached geocoding and distance helpers
+  js/route.js           route optimisation across and within days
+  js/nearby.js          Near me sheet
+  js/offline.js         trip download: photos and map tiles in Cache Storage
+  js/native.js          Capacitor bridges: share sheet, location, local notifications
+  js/expenses.js        spending tracker in Turkish lira
+  js/visa.js            entry rules for Turkish passport holders, with sources
+  js/summary.js         story-sized trip summary card
   js/documents.js       flights, reservations, notes
   js/tools.js           weather and currency
   js/memories.js        photo journal
@@ -113,6 +134,7 @@ test/                   node:test suites with a fake upstream (no network needed
 tools/worldmap.py       regenerates www/js/world-shapes.js from a GeoJSON file
 tools/city_art.py       regenerates www/js/city-art.js
 android/                Capacitor Android project
+docs/                   promo video and its preview
 ```
 
 ## API
