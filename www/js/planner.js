@@ -62,7 +62,7 @@ const Planner = (() => {
   function label(h) { return (APP_LANG === 'tr' && h[1]) || h[0].replace(/ \([^)]*\)$/, '').replace(/, .*$/, ''); }
 
   // Builds a list of days. Each pool item is used once; when a pool runs dry the starter plan fills in.
-  function generate(placeId, prefs, dayCount) {
+  function generate(placeId, prefs, dayCount, exclude = []) {
     const city = CITIES[placeId];
     const sights = (HIGHLIGHTS[placeId] || []).map((h, i) => ({ h, score: sightScore(h, prefs, i) })).sort((a, b) => b.score - a.score);
     const exps = (EXPERIENCES[placeId] || []).map((x) => ({ x, score: expScore(x, prefs) })).filter((e) => e.score > -Infinity).sort((a, b) => b.score - a.score);
@@ -71,11 +71,33 @@ const Planner = (() => {
     const usedFood = new Set();
     const usedSight = new Set();
     const usedExp = new Set();
-    let starterIdx = 0;
+    const usedStarter = new Set();
 
     const usedWords = new Set();
     const remember = (...names) => names.forEach((n) => words(n).forEach((w) => usedWords.add(w)));
     const covered = (title) => words(title).some((w) => usedWords.has(w));
+    const [hoodsRaw, tripsRaw] = EXTRAS[placeId] || [[], []];
+    const short = (n) => n.replace(/ \([^)]*\)$/, '').replace(/, .*$/, '');
+    const hoods = hoodsRaw.map(short);
+    const dayTrips = tripsRaw.map(short);
+    let hoodIdx = 0, tripIdx = 0;
+
+    // Things already in the plan (when extending it) are not suggested again.
+    if (exclude.length) {
+      remember(...exclude);
+      sights.forEach((x) => { if (covered(x.h[0]) || covered(x.h[1] || '')) usedSight.add(x); });
+      foods.forEach((f) => { if (covered(f[2])) usedFood.add(f); });
+      exps.forEach((e) => { if (covered(e.x[0]) || covered(e.x[1])) usedExp.add(e); });
+    }
+    const takeHood = () => {
+      while (hoodIdx < hoods.length) {
+        const n = hoods[hoodIdx++];
+        if (covered(n)) continue;
+        remember(n);
+        return { title: t('hoodWalk')(n), cat: 'gezi', place: n, note: t('hoodNote') };
+      }
+      return null;
+    };
     const takeSight = (pred) => {
       const pick = sights.find((s) => !usedSight.has(s) && (!pred || pred(s.h)));
       if (pick) {
@@ -83,13 +105,13 @@ const Planner = (() => {
         remember(pick.h[0], pick.h[1]);
         return { title: label(pick.h), cat: pick.h[2], place: cityName(city), note: pick.h[3].includes('wonder') ? t('noteWonder') : pick.h[3].includes('unesco') ? t('noteUnesco') : '' };
       }
-      while (starterIdx < starter.length) {
-        const a = starter[starterIdx++];
-        if (covered(a.title) || (pred && !pred([a.title, '', a.cat, []]))) continue;
-        remember(a.title);
-        return { title: a.title, cat: a.cat, place: a.place, note: a.note || '' };
+      const st = starter.find((a) => !usedStarter.has(a) && !covered(a.title) && (!pred || pred([a.title, '', a.cat, []])));
+      if (st) {
+        usedStarter.add(st);
+        remember(st.title);
+        return { title: st.title, cat: st.cat, place: st.place, note: st.note || '' };
       }
-      return null;
+      return pred && pred(['', '', 'manzara', []]) && !pred(['', '', 'gezi', []]) ? null : (takeHood() || takeExp('any'));
     };
     const takeExp = (time) => {
       const pick = exps.find((e) => !usedExp.has(e) && (time === 'any' || e.x[4] === time));
@@ -118,16 +140,29 @@ const Planner = (() => {
     const days = [];
     for (let d = 0; d < dayCount; d++) {
       const acts = [];
+      const push = (time, a) => { if (a) acts.push({ id: uid(), time, done: false, photo: null, ...a }); };
+      // From day 4 on, every fourth day is a day trip out of the city while there are trips left.
+      const poolsEmpty = !sights.some((x) => !usedSight.has(x)) && !starter.some((a) => !usedStarter.has(a) && !covered(a.title)) && hoodIdx >= hoods.length;
+      if (((d >= 3 && (d - 3) % 4 === 0) || poolsEmpty) && tripIdx < dayTrips.length && !covered(dayTrips[tripIdx])) {
+        const where = dayTrips[tripIdx++];
+        remember(where);
+        push('08:30', { title: t('dayTrip')(where), cat: 'ulasim', place: where, note: t('dayTripNote') });
+        push('13:00', { title: t('lunchIn')(where), cat: 'yemek', place: where, note: t('genericNote') });
+        push('16:00', { title: t('exploreIn')(where), cat: 'gezi', place: where, note: '' });
+        push(times.dinner || '20:00', takeFood('dinner'));
+        days.push(acts);
+        continue;
+      }
       for (const slot of slots) {
         let a = null;
         if (slot === 'lunch' || slot === 'dinner') a = takeFood(slot);
-        else if (slot === 'm') a = (d > 0 && d % 2 === 0 && takeExp('m')) || takeSight((h) => h[2] !== 'yemek');
+        else if (slot === 'm') a = (d > 0 && d % 2 === 0 && takeExp('m')) || takeSight((h) => h[2] !== 'yemek') || { title: t('freeMorning'), cat: 'gezi', place: cityName(city), note: t('freeNote') };
         else if (slot === 'm2') a = takeSight((h) => h[2] !== 'yemek');
         else if (slot === 'a2' && prefs.interests.includes('food')) a = takeFood('snack') || takeSight() || takeExp('a');
         else if (slot === 'a' || slot === 'a2') a = (slot === 'a' && d % 2 === 1 && takeExp('a')) || takeSight() || takeExp('a');
         else if (slot === 's') a = takeExp('s') || takeSight((h) => h[2] === 'manzara') || null;
         else if (slot === 'e') a = prefs.who === 'f' ? null : takeExp('e');
-        if (a) acts.push({ id: uid(), time: times[slot], done: false, photo: null, ...a });
+        push(times[slot], a);
       }
       // A sweet stop in the afternoon for food lovers on a medium pace.
       if (prefs.pace === 'medium' && prefs.interests.includes('food')) {
@@ -223,5 +258,5 @@ const Planner = (() => {
     return `${W.whoOpts[prefs.who][0]}, ${W.budgetOpts[prefs.budget][0].toLocaleLowerCase(locale())}, ${W.paceOpts[prefs.pace][0].toLocaleLowerCase(locale())}`;
   }
 
-  return { open, generate, hasGuide, summary };
+  return { open, generate, hasGuide, summary, defaults: DEFAULTS };
 })();

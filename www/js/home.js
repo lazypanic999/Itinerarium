@@ -110,6 +110,7 @@ const Home = (() => {
           <button class="chip raised random" id="randomCity">${icon('shuffle')}<span>${t('randomCity')}</span></button>
         </section>
         <section class="home-body">
+          ${hintOnce('home') ? `<p class="hint" id="homeHint">${icon('info', 'small')}<span>${t('hintHome')}</span><button class="icon-btn tiny-x" aria-label="${t('close')}">${icon('close', 'small')}</button></p>` : ''}
           <p class="stats">${trips.length ? escapeHtml(t('stats')(trips.length, countries)) : escapeHtml(t('statsNone'))}</p>
           ${trips.length ? `<h2 class="section-title">${t('yourTrips')}</h2><ul class="trip-list">${trips.map(tripRow).join('')}</ul>` : ''}
           <h2 class="section-title">${t('readyRoutes')}</h2>
@@ -121,14 +122,17 @@ const Home = (() => {
         </section>
       </div>`;
     bindPrefs(app);
+    const hh = app.querySelector('#homeHint');
+    if (hh) hh.querySelector('button').addEventListener('click', () => { hh.remove(); hintDone('home'); });
 
     if (map) map.destroy();
     map = createWorldMap(app.querySelector('#worldMap'), {
       onDot(id) {
+        hintDone('home');
         const [kind, key] = id.split(':');
         if (kind === 'trip') Router.go('trip/' + key); else openCity(key);
       },
-      onCountry(iso, name) { openCountry(iso, name); }
+      onCountry(iso, name) { hintDone('home'); openCountry(iso, name); }
     });
     map.setCountries(countryStates());
     map.setDots([...cityDots(), ...tripDots()]);
@@ -159,7 +163,7 @@ const Home = (() => {
       className: 'place-sheet',
       body: `
         <p class="sheet-sub">${escapeHtml(countryName(c.cc))}</p>
-        <div class="sheet-art" aria-hidden="true">${CITY_ART[id] || ''}</div>
+        <div class="sheet-art" aria-hidden="true">${cityScene(Store.placeFromCity(id))}</div>
         <p class="sheet-label">${t('mustSee')}</p>
         <div class="mini-spots" id="miniSpots"></div>
         <p>${escapeHtml(t('starterPlan')(c.plan.length))}</p>
@@ -170,7 +174,7 @@ const Home = (() => {
       onClose: () => { map && map.highlightCountry(null); if (!location.hash.startsWith('#/trip')) applyPlaceTheme(null); },
       render(body) {
         Explore.preview(body.querySelector('#miniSpots'), id);
-        drawArt(body.querySelector('.sheet-art svg'));
+        drawArt(body.querySelector('.sheet-art .scene-art svg'));
         const personal = body.querySelector('#personalPlan');
         if (personal) personal.addEventListener('click', () => {
           Planner.open(id, null, (prefs) => {

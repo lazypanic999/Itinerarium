@@ -133,3 +133,20 @@ function drawArt(svg) {
     p.addEventListener('transitionend', () => { p.style.strokeDasharray = ''; p.style.strokeDashoffset = ''; p.style.transition = ''; }, { once: true });
   });
 }
+
+/* Horizontal swipe on an element: calls onSwipe(+1) for a swipe to the left, -1 to the right. */
+function bindSwipe(el, onSwipe) {
+  if (!el) return;
+  let x0 = null, y0 = null;
+  el.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  el.addEventListener('touchend', (e) => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) > 60 && Math.abs(dy) < 45) onSwipe(dx < 0 ? 1 : -1);
+  }, { passive: true });
+}
+
+/* One-time hints. */
+function hintOnce(key) { try { return !localStorage.getItem('itinerarium-hint-' + key); } catch { return false; } }
+function hintDone(key) { try { localStorage.setItem('itinerarium-hint-' + key, '1'); } catch { /* optional */ } }

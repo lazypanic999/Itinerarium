@@ -51,7 +51,7 @@ const Explore = (() => {
         const btn = li.querySelector('.spot-photo');
         const img = new Image();
         img.alt = '';
-        img.loading = 'lazy';
+        img.decoding = 'async';
         img.onload = () => { btn.innerHTML = ''; btn.appendChild(img); btn.classList.add('loaded'); };
         img.src = w.thumb;
       }).catch(() => {});
@@ -182,7 +182,8 @@ const Explore = (() => {
       title: label(h),
       className: 'spot-sheet',
       body: `
-        <div class="spot-hero"><span class="spot-fallback">${escapeHtml(label(h).slice(0, 1))}</span></div>
+        <div class="gallery" id="gallery"><div class="gallery-item"><span class="spot-fallback">${escapeHtml(label(h).slice(0, 1))}</span></div></div>
+        <div class="gallery-dots" id="galleryDots"></div>
         <div class="spot-badges">${h[3].map((b) => `<span class="badge badge-${b}">${icon(b === 'wonder' ? 'star' : 'laurel', 'small')}${escapeHtml(BADGE[b][APP_LANG])}</span>`).join('')}</div>
         <p class="spot-extract" id="spotExtract">…</p>
         <div class="social-row">${spotLinks(h, trip.place)}</div>
@@ -193,10 +194,20 @@ const Explore = (() => {
         const ex = sheet.querySelector('#spotExtract');
         try {
           const w = await Wiki.info(h[0]);
-          if (w.image || w.thumb) {
-            const hero = sheet.querySelector('.spot-hero');
-            hero.innerHTML = `<img src="${escapeHtml(w.image || w.thumb)}" alt="">`;
-          }
+          const gal = sheet.querySelector('#gallery');
+          const first = w.thumb ? [w.thumb.replace(/\/\d+px-/, '/640px-')] : [];
+          if (first.length) gal.innerHTML = `<div class="gallery-item"><img src="${escapeHtml(first[0])}" alt=""></div>`;
+          Wiki.media(h[0]).then((urls) => {
+            const all = [...new Set([...first, ...urls])].slice(0, 8);
+            if (all.length < 2) return;
+            gal.innerHTML = all.map((u) => `<div class="gallery-item"><img src="${escapeHtml(u)}" alt="" decoding="async"></div>`).join('');
+            const dots = sheet.querySelector('#galleryDots');
+            dots.innerHTML = all.map((_, i) => `<span class="${i ? '' : 'on'}"></span>`).join('');
+            gal.addEventListener('scroll', () => {
+              const i = Math.round(gal.scrollLeft / gal.clientWidth);
+              dots.querySelectorAll('span').forEach((d, k) => d.classList.toggle('on', k === i));
+            }, { passive: true });
+          }).catch(() => {});
           let text = w.en, src = 'Wikipedia (EN)';
           if (APP_LANG === 'tr') { const tr = await Wiki.turkish(h[0]); if (tr) { text = tr; src = 'Vikipedi'; } }
           ex.textContent = text.extract ? text.extract.split(/(?<=\.)\s/).slice(0, 3).join(' ') : '';

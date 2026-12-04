@@ -4,7 +4,7 @@ const Trip = (() => {
   let tab = 'plan';
   let activeDay = 0;
   const TABS = ['plan', 'explore', 'map', 'info', 'memories'];
-  const TAB_ICONS = { plan: 'plan', explore: 'compass', map: 'map', info: 'ticket', memories: 'memories' };
+  const TAB_ICONS = { plan: 'plan', explore: 'compass', map: 'map', info: 'book', memories: 'memories' };
 
   function current() { return trip; }
   function save() { return Store.touch(trip); }
@@ -39,7 +39,7 @@ const Trip = (() => {
       <section class="trip-head">
         <p class="eyebrow">${escapeHtml(countryName(trip.place.cc, trip.place.country))}</p>
         <h1>${escapeHtml(cityName(trip.place))}</h1>
-        ${cityArt(trip.place) ? `<div class="hero-art" aria-hidden="true">${cityArt(trip.place)}</div>` : '<div class="hero-band" aria-hidden="true"></div>'}
+        ${cityArt(trip.place) ? `<div class="hero-art" aria-hidden="true">${cityScene(trip.place)}</div>` : '<div class="hero-band" aria-hidden="true"></div>'}
         <input class="trip-title" id="tripTitle" value="${escapeHtml(trip.title)}" placeholder="${escapeHtml(t('tripNamePh'))}" aria-label="${escapeHtml(t('tripNameLabel'))}">
         <button class="date-line" id="editDates">
           <span class="date-range">${start ? escapeHtml(fmtRange(start, end)) : ''}</span>
@@ -59,18 +59,14 @@ const Trip = (() => {
 
     if (isNewTrip) {
       app.classList.add('enter');
-      drawArt(app.querySelector('.hero-art svg'));
+      drawArt(app.querySelector('.hero-art .scene-art svg'));
       setTimeout(() => app.classList.remove('enter'), 1400);
     }
     const body = app.querySelector('#tabBody');
     if (tab === 'plan') renderPlan(body);
     if (tab === 'map') TripMap.render(body, trip, activeDay, (d) => { activeDay = d; });
     if (tab === 'explore') Explore.render(body, trip);
-    if (tab === 'info') {
-      body.innerHTML = '<div id="toolsPart"></div><div id="docsPart"></div>';
-      Tools.render(body.querySelector('#toolsPart'), trip);
-      Documents.render(body.querySelector('#docsPart'), trip, save);
-    }
+    if (tab === 'info') Handbook.render(body, trip, save);
     if (tab === 'memories') Memories.render(body, trip);
     window.scrollTo(0, 0);
   }
@@ -96,19 +92,39 @@ const Trip = (() => {
   function renderPlan(body) {
     const day = trip.days[activeDay];
     const acts = [...day.activities].sort((a, b) => a.time.localeCompare(b.time));
+    // On a trip day, the first unfinished activity still ahead of the clock is "up next".
+    let nextId = null;
+    if (day.date === todayStr()) {
+      const now = new Date();
+      const hm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const next = acts.find((a) => !a.done && a.time >= hm) || acts.find((a) => !a.done);
+      nextId = next ? next.id : null;
+    }
     body.innerHTML = `
       ${dayStrip()}
       <div class="day-title">
         <h2>${escapeHtml(t('dayN')(toRoman(activeDay + 1)))}</h2>
         <span>${escapeHtml(fmtDay(day.date, { weekday: 'long', day: 'numeric', month: 'long' }))}</span>
       </div>
-      ${acts.length ? `<ol class="timeline">${acts.map((a, i) => activityItem(a, i)).join('')}</ol>` : `<p class="empty">${t('emptyDay')}</p>`}
+      ${hintOnce('plan') ? `<p class="hint" id="planHint">${icon('info', 'small')}<span>${t('hintPlan')}</span><button class="icon-btn tiny-x" aria-label="${t('close')}">${icon('close', 'small')}</button></p>` : ''}
+      ${acts.length ? `<ol class="timeline">${acts.map((a, i) => activityItem(a, i, nextId)).join('')}</ol>` : `<p class="empty">${t('emptyDay')}</p>`}
       <div class="plan-actions">
         <button class="btn primary" id="addActivity">${icon('plus')}<span>${t('addActivity')}</span></button>
         ${Planner.hasGuide(trip.place.id) ? `<button class="btn" id="personalize">${icon('spark')}<span>${t('personalize')}</span></button>` : ''}
         <button class="btn" id="aiFill" hidden>${icon('spark')}<span>${t('fillWithAI')}</span></button>
       </div>`;
     bindDayStrip(body, () => renderPlan(body));
+    const hint = body.querySelector('#planHint');
+    if (hint) hint.querySelector('button').addEventListener('click', () => { hint.remove(); hintDone('plan'); });
+    bindSwipe(body.querySelector('.timeline') || body.querySelector('.empty'), (dir) => {
+      const nd = activeDay + dir;
+      if (nd < 0 || nd >= trip.days.length) return;
+      activeDay = nd;
+      body.classList.remove('swipe-l', 'swipe-r'); void body.offsetWidth;
+      body.classList.add(dir > 0 ? 'swipe-l' : 'swipe-r');
+      renderPlan(body);
+      hintDone('plan');
+    });
     body.querySelector('#addActivity').addEventListener('click', () => openActivity(null));
     const pers = body.querySelector('#personalize');
     if (pers) pers.addEventListener('click', () => {
@@ -143,10 +159,11 @@ const Trip = (() => {
     body.querySelectorAll('[data-open]').forEach((el) => el.addEventListener('click', () => openActivity(el.dataset.open)));
   }
 
-  function activityItem(a, i) {
+  function activityItem(a, i, nextId) {
     const cat = CATEGORY_KEYS.includes(a.cat) ? a.cat : 'gezi';
     return `
-      <li class="act cat-${cat}${a.done ? ' done' : ''}" style="--i:${i || 0}">
+      <li class="act cat-${cat}${a.done ? ' done' : ''}${a.id === nextId ? ' next' : ''}" style="--i:${i || 0}">
+        ${a.id === nextId ? `<span class="next-tag">${t('upNext')}</span>` : ''}
         <button class="act-check" data-toggle="${a.id}" aria-pressed="${!!a.done}" aria-label="${a.done ? t('markUndone') : t('markDone')}">${icon('check')}</button>
         <button class="act-main" data-open="${a.id}">
           <span class="act-time">${escapeHtml(a.time)}</span>
@@ -236,7 +253,14 @@ const Trip = (() => {
           const f = new FormData(e.target);
           const start = f.get('start');
           const count = Math.max(1, Math.min(21, parseInt(f.get('count'), 10) || 1));
+          const oldCount = trip.days.length;
           trip.days = Array.from({ length: count }, (_, i) => ({ date: addDays(start, i), activities: trip.days[i] ? trip.days[i].activities : [] }));
+          // New days are filled with what the city still has to offer, skipping anything already planned.
+          if (count > oldCount && Planner.hasGuide(trip.place.id)) {
+            const existing = trip.days.flatMap((d) => d.activities.map((a) => a.title));
+            const extra = Planner.generate(trip.place.id, { ...Planner.defaults, ...(trip.prefs || {}) }, count - oldCount, existing);
+            extra.forEach((acts, k) => { trip.days[oldCount + k].activities = acts; });
+          }
           save();
           Sheet.close();
           render(trip.id, tab);

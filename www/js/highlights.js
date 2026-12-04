@@ -133,5 +133,23 @@ const Wiki = (() => {
     Cache.set('wiki:' + title, base);
     return base.tr;
   }
-  return { info, turkish };
+  // Photos used in the article, largest-first thumbnails at 640px.
+  async function media(title) {
+    const key = 'wikimedia:' + title;
+    const cached = Cache.get(key);
+    if (cached) return cached;
+    const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/media-list/${encodeURIComponent(title.replace(/ /g, '_'))}`, { signal: AbortSignal.timeout(9000) });
+    if (!res.ok) return [];
+    const data = await res.json();
+    const urls = (data.items || [])
+      .filter((it) => it.type === 'image' && it.srcset && it.srcset.length && !/\.svg/i.test(it.title || '') && !/(logo|map|flag|icon|locator|coat_of_arms|signature)/i.test(it.title || ''))
+      .map((it) => {
+        const src = it.srcset[it.srcset.length - 1].src;
+        return (src.startsWith('//') ? 'https:' + src : src).replace(/\/\d+px-/, '/640px-');
+      })
+      .slice(0, 10);
+    Cache.set(key, urls);
+    return urls;
+  }
+  return { info, turkish, media };
 })();

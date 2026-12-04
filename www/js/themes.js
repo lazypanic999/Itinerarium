@@ -141,3 +141,23 @@ function applyPlaceTheme(place) {
 function cityArt(place) {
   return (place && place.id && CITY_ART[place.id]) || '';
 }
+
+/* Sky and water around a city drawing: sun or moon, drifting clouds, a few birds, waves for coastal cities.
+   Only transform and opacity are animated, so it costs almost nothing to run. */
+function cityScene(place) {
+  const art = cityArt(place);
+  const dark = document.documentElement.dataset.theme !== 'light';
+  const coastal = place && place.id && EXTRAS[place.id] && EXTRAS[place.id][2];
+  const sky = dark
+    ? `<g class="sc-moon"><circle cx="520" cy="22" r="11"/><circle cx="526" cy="18" r="10" class="sc-cut"/></g>
+       <g class="sc-stars">${[[70, 14], [130, 30], [210, 10], [300, 24], [395, 12], [460, 34], [570, 44]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="1.1" style="--d:${(i * 0.7).toFixed(1)}s"/>`).join('')}</g>`
+    : `<g class="sc-sun"><circle cx="515" cy="24" r="12"/>${Array.from({ length: 8 }, (_, i) => { const a = i * Math.PI / 4; return `<path d="M${(515 + 17 * Math.cos(a)).toFixed(1)} ${(24 + 17 * Math.sin(a)).toFixed(1)} L${(515 + 22 * Math.cos(a)).toFixed(1)} ${(24 + 22 * Math.sin(a)).toFixed(1)}"/>`; }).join('')}</g>`;
+  const clouds = `<g class="sc-cloud c1"><path d="M60 30 q6-10 16-6 q6-8 15 0 q9 0 8 8 h-41 q-4-2 2-2z"/></g>
+    <g class="sc-cloud c2"><path d="M330 20 q5-8 13-5 q5-6 12 0 q7 0 6 6 h-33 q-3-1 2-1z"/></g>`;
+  const birds = `<g class="sc-birds"><path d="M150 40 q4-4 8 0 q4-4 8 0"/><path d="M168 34 q3-3 6 0 q3-3 6 0"/><path d="M140 30 q3-3 6 0 q3-3 6 0"/></g>`;
+  const waves = coastal ? `<g class="sc-waves"><path d="M40 96 q15-5 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0"/><path d="M70 104 q15-5 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0"/></g>` : '';
+  return `<div class="scene${coastal ? ' coastal' : ''}">
+    <svg class="scene-sky" viewBox="0 0 600 ${coastal ? 110 : 90}" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${sky}${clouds}${birds}${waves}</svg>
+    <div class="scene-art">${art}</div>
+  </div>`;
+}
