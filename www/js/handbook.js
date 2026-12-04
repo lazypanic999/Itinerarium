@@ -39,6 +39,7 @@ const Handbook = (() => {
       ['lang', H.language, APP_LANG === 'en' ? PHRASES[f.lang].en : PHRASES[f.lang].name, '']
     ];
     return `
+      ${visaCard(trip)}
       <div class="fact-grid">${cards.map(([k, label, value, tone], i) => `
         <div class="fact ${tone}" style="--i:${i}">
           ${factIcon(k)}
@@ -54,6 +55,21 @@ const Handbook = (() => {
         <div class="panel-head"><h2>${H.tricksTitle}</h2></div>
         <ol class="tricks">${(f.tricks[APP_LANG] || f.tricks.tr).map((x, i) => `<li style="--i:${i}"><span class="trick-n">${i + 1}</span><span>${escapeHtml(x)}</span></li>`).join('')}</ol>
       </section>`;
+  }
+
+  function visaCard(trip) {
+    const v = visaInfo(trip.place.cc);
+    if (!v || v.kind === 'home') return '';
+    const V = t('visa');
+    const note = v.note ? (v.note[APP_LANG] || v.note.tr) : '';
+    const [y, m] = VISA_CHECKED.split('-');
+    return `<section class="panel visa-card visa-${v.kind}">
+      <div class="visa-head">${icon('passport')}<div><span class="fact-label">${escapeHtml(V.title)}</span>
+        <strong>${escapeHtml(V.kinds[v.kind])}${v.days ? ` <small>${escapeHtml(V.days(v.days))}</small>` : ''}</strong></div></div>
+      ${note ? `<p class="tip-text">${escapeHtml(note)}</p>` : ''}
+      <p class="tool-note">${escapeHtml(V.checked(new Date(Number(y), Number(m) - 1, 1).toLocaleDateString(locale(), { month: 'long', year: 'numeric' })))}
+        <a href="${escapeHtml(v.src)}" target="_blank" rel="noopener">${escapeHtml(V.source)}</a></p>
+    </section>`;
   }
 
   function factIcon(k) {
@@ -123,7 +139,11 @@ const Handbook = (() => {
       inner.innerHTML = phrases(trip, f);
       inner.querySelectorAll('[data-ph]').forEach((b) => b.addEventListener('click', () => showPhrase(f, Number(b.dataset.ph))));
     }
-    if (section === 'money') Tools.render(inner, trip);
+    if (section === 'money') {
+      inner.innerHTML = '<div id="expBox"></div><div id="toolsBox"></div>';
+      Expenses.render(inner.querySelector('#expBox'), trip);
+      Tools.render(inner.querySelector('#toolsBox'), trip);
+    }
     if (section === 'tickets') Documents.render(inner, trip, save);
     body.querySelectorAll('[data-hb]').forEach((b) => b.addEventListener('click', () => { section = b.dataset.hb; render(body, trip, save); }));
   }

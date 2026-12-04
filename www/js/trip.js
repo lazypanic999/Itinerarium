@@ -110,6 +110,8 @@ const Trip = (() => {
       ${acts.length ? `<ol class="timeline">${acts.map((a, i) => activityItem(a, i, nextId)).join('')}</ol>` : `<p class="empty">${t('emptyDay')}</p>`}
       <div class="plan-actions">
         <button class="btn primary" id="addActivity">${icon('plus')}<span>${t('addActivity')}</span></button>
+        <button class="btn" id="optimize">${icon('route')}<span>${t('optimizeRoute')}</span></button>
+        <button class="btn" id="nearMe">${icon('pin')}<span>${t('nearMe')}</span></button>
         ${Planner.hasGuide(trip.place.id) ? `<button class="btn" id="personalize">${icon('spark')}<span>${t('personalize')}</span></button>` : ''}
         <button class="btn" id="aiFill" hidden>${icon('spark')}<span>${t('fillWithAI')}</span></button>
       </div>`;
@@ -126,6 +128,8 @@ const Trip = (() => {
       hintDone('plan');
     });
     body.querySelector('#addActivity').addEventListener('click', () => openActivity(null));
+    body.querySelector('#optimize').addEventListener('click', () => optimizeRoute(true));
+    body.querySelector('#nearMe').addEventListener('click', () => Nearby.open(trip));
     const pers = body.querySelector('#personalize');
     if (pers) pers.addEventListener('click', () => {
       Planner.open(trip.place.id, trip.prefs, (prefs) => {
@@ -139,6 +143,7 @@ const Trip = (() => {
         save();
         render(trip.id, 'plan');
         toast(t('planReady'));
+        optimizeRoute(false);
       });
     });
     const ai = body.querySelector('#aiFill');
@@ -235,6 +240,20 @@ const Trip = (() => {
     });
   }
 
+  // Regroups the plan by area. `loud` shows progress and a result even when nothing moved.
+  async function optimizeRoute(loud) {
+    const tr = trip;
+    if (loud) toast(t('optimizing'));
+    try {
+      const moved = await Route.optimize(tr, (n, total) => { if (loud && n % 5 === 0) toast(t('optimizingN')(n, total)); });
+      if (trip !== tr) return;
+      if (moved) { save(); if (location.hash.includes(tr.id)) render(tr.id, tab); toast(t('optimized')); }
+      else if (loud) toast(t('optimizeNone'));
+    } catch {
+      if (loud) toast(t('mapOffline'));
+    }
+  }
+
   /* ---------- dates & menu ---------- */
   function openDates() {
     Sheet.open({
@@ -274,16 +293,32 @@ const Trip = (() => {
       title: cityName(trip.place),
       body: `
         <div class="menu-list">
+          <button class="menu-item" data-m="offline">${icon('offline')}<span>${t('downloadTrip')}${trip.offlineAt ? ' ✓' : ''}</span></button>
+          <button class="menu-item" data-m="summary">${icon('camera')}<span>${t('shareSummary')}</span></button>
+          <button class="menu-item" data-m="remind">${icon('bell')}<span>${t('reminders')}</span><span class="menu-state">${trip.reminders ? '●' : '○'}</span></button>
           <button class="menu-item" data-m="pdf">${icon('download')}<span>${t('exportPdf')}</span></button>
           <button class="menu-item" data-m="json">${icon('download')}<span>${t('exportJson')}</span></button>
           <button class="menu-item" data-m="import">${icon('upload')}<span>${t('importJson')}</span></button>
           <button class="menu-item danger" data-m="delete">${icon('trash')}<span>${t('deleteTrip')}</span></button>
         </div>`,
       render(sheet) {
+        sheet.querySelector('[data-m="offline"]').addEventListener('click', () => { Sheet.close(); Offline.open(trip); });
+        sheet.querySelector('[data-m="summary"]').addEventListener('click', () => { Sheet.close(); Summary.open(trip); });
+        sheet.querySelector('[data-m="remind"]').addEventListener('click', async () => {
+          Sheet.close();
+          if (!Native.isApp()) { toast(t('remindersWeb')); return; }
+          if (trip.reminders) {
+            await Native.cancelReminders(trip).catch(() => null);
+            trip.reminders = false; Store.touch(trip); toast(t('remindersOff'));
+          } else {
+            const res = await Native.scheduleReminders(trip).catch(() => ({ ok: false })); const ok = res && res.ok;
+            trip.reminders = !!ok; Store.touch(trip); toast(ok ? t('remindersOn') : t('remindersDenied'));
+          }
+        });
         sheet.querySelector('[data-m="pdf"]').addEventListener('click', () => { Sheet.close(); exportPdf(trip); });
         sheet.querySelector('[data-m="json"]').addEventListener('click', () => {
           const data = { app: 'itinerarium', version: 3, trip: { ...trip, days: trip.days.map((d) => ({ ...d, activities: d.activities.map(({ photo, ...rest }) => rest) })) } };
-          downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), `${slug(cityName(trip.place))}-${t('fileSuffix')}.json`);
+          Native.saveFile(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), `${slug(cityName(trip.place))}-${t('fileSuffix')}.json`, cityName(trip.place));
           Sheet.close();
         });
         sheet.querySelector('[data-m="import"]').addEventListener('click', () => { Sheet.close(); importPlan(); });
@@ -298,7 +333,7 @@ const Trip = (() => {
     });
   }
 
-  return { render, current, dayStrip: (pick) => dayStrip(pick), bindDayStrip, getActiveDay: () => activeDay };
+  return { render, optimizeRoute, current, dayStrip: (pick) => dayStrip(pick), bindDayStrip, getActiveDay: () => activeDay };
 })();
 
 /* Opens a plan file saved by this or the previous version and adds it as a new trip. */

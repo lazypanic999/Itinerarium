@@ -88,5 +88,5 @@ async function exportPdf(trip) {
       setText(ink, 10.5); doc.text(doc.splitTextToSize(trip.notes, W - 2 * M), M, y);
     }
   }
-  doc.save(`${slug(city)}-${t('fileSuffix')}.pdf`);
+  Native.saveFile(doc.output('blob'), `${slug(city)}-${t('fileSuffix')}.pdf`, city);
 }

@@ -53,7 +53,7 @@ const Explore = (() => {
         img.alt = '';
         img.decoding = 'async';
         img.onload = () => { btn.innerHTML = ''; btn.appendChild(img); btn.classList.add('loaded'); };
-        img.src = w.thumb;
+        Offline.setImg(img, w.thumb);
       }).catch(() => {});
     });
   }
@@ -110,6 +110,7 @@ const Explore = (() => {
         <p class="eyebrow">${escapeHtml(t('exploreEyebrow')(cityName(trip.place)))}</p>
         <h2>${t('exploreTitle')}</h2>
         <p class="explore-sub">${section === 'food' ? t('foodSub') : t('exploreSub')}</p>
+        <button class="btn small near-btn" id="exNear">${icon('gps')}<span>${t('nearMe')}</span></button>
       </section>
       ${sectionTabs()}`;
 
@@ -136,6 +137,8 @@ const Explore = (() => {
       loadPhotos(body, list);
     }
     body.querySelectorAll('[data-sec]').forEach((b) => b.addEventListener('click', () => { section = b.dataset.sec; render(body, trip); }));
+    const nb = body.querySelector('#exNear');
+    if (nb) nb.addEventListener('click', () => Nearby.open(trip));
     body.querySelectorAll('[data-tier]').forEach((b) => b.addEventListener('click', () => { tierFilter = Number(b.dataset.tier); render(body, trip); }));
     body.querySelectorAll('[data-add-food]').forEach((b) => b.addEventListener('click', () => {
       const [dishTr, dishEn, place, area, tier, tip] = FOOD[trip.place.id][Number(b.dataset.addFood)];
@@ -196,7 +199,12 @@ const Explore = (() => {
           const w = await Wiki.info(h[0]);
           const gal = sheet.querySelector('#gallery');
           const first = w.thumb ? [w.thumb.replace(/\/\d+px-/, '/640px-')] : [];
-          if (first.length) gal.innerHTML = `<div class="gallery-item"><img src="${escapeHtml(first[0])}" alt=""></div>`;
+          if (first.length) {
+            gal.innerHTML = '<div class="gallery-item"><img alt=""></div>';
+            const im = gal.querySelector('img');
+            im.onerror = () => { im.onerror = null; Offline.setImg(im, w.thumb); };
+            Offline.setImg(im, first[0]);
+          }
           Wiki.media(h[0]).then((urls) => {
             const all = [...new Set([...first, ...urls])].slice(0, 8);
             if (all.length < 2) return;
@@ -227,8 +235,8 @@ const Explore = (() => {
       Wiki.info(list[i][0]).then((w) => {
         if (!w || !w.thumb) return;
         const img = new Image(); img.alt = '';
-        img.onload = () => { fig.querySelector('.spot-fallback').replaceWith(img); };
-        img.src = w.thumb;
+        img.onload = () => { const fb = fig.querySelector('.spot-fallback'); if (fb) fb.replaceWith(img); };
+        Offline.setImg(img, w.thumb);
       }).catch(() => {});
     });
   }

@@ -38,16 +38,24 @@ const Tools = (() => {
       url = `https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lon}&daily=temperature_2m_max,temperature_2m_min,weathercode,precipitation_sum&timezone=auto&start_date=${s}&end_date=${e}`;
       note = fromNow > 0 ? t('weatherLastYear') : 'Open-Meteo.';
     }
+    let data = null, fromCache = false;
     try {
       const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
-      const data = await res.json();
+      data = await res.json();
       if (!data.daily || !data.daily.time || !data.daily.time.length) throw new Error('empty');
+      Cache.set('weather:' + trip.id, { data, note });
+    } catch {
+      const saved = Cache.get('weather:' + trip.id);
+      if (saved) { data = saved.data; note = saved.note; fromCache = true; }
+    }
+    try {
+      if (!data) throw new Error('none');
       el.innerHTML = `<ul class="wx-row">${data.daily.time.map((_, i) => {
         const date = trip.days[i] ? trip.days[i].date : data.daily.time[i];
         const max = data.daily.temperature_2m_max[i], min = data.daily.temperature_2m_min[i];
         if (max == null) return '';
         return `<li><span class="wx-day">${escapeHtml(weekday(date))} ${parseDate(date).getDate()}</span>${wxIcon(data.daily.weathercode[i])}<span class="wx-max">${Math.round(max)}°</span><span class="wx-min">${Math.round(min)}°</span></li>`;
-      }).join('')}</ul><p class="tool-note">${escapeHtml(note)}</p>`;
+      }).join('')}</ul><p class="tool-note">${escapeHtml(note)}${fromCache ? ' ' + escapeHtml(t('savedCopy')) : ''}</p>`;
     } catch {
       el.innerHTML = `<p class="empty">${t('weatherError')}</p>`;
     }
@@ -57,6 +65,14 @@ const Tools = (() => {
   async function rate(from, to) {
     const key = from + to;
     if (rateCache[key]) return rateCache[key];
+    try { return await fetchRate(from, to); } catch (err) {
+      const saved = Cache.get('rate:' + key);
+      if (saved) return { ...saved, saved: true };
+      throw err;
+    }
+  }
+  async function fetchRate(from, to) {
+    const key = from + to;
     try {
       const res = await fetch(`https://api.frankfurter.dev/v2/rate/${from}/${to}`, { signal: AbortSignal.timeout(8000) });
       if (!res.ok) throw new Error(String(res.status));
@@ -69,7 +85,16 @@ const Tools = (() => {
       if (!data.rates || typeof data.rates[to] !== 'number') throw new Error('unsupported');
       rateCache[key] = { rate: data.rates[to], date: data.date };
     }
+    Cache.set('rate:' + key, rateCache[key]);
     return rateCache[key];
+  }
+
+  // Stores weather and the main exchange rates for offline use.
+  async function prefetch(trip) {
+    const el = document.createElement('div');
+    await loadWeather(el, trip);
+    const cur = trip.place.cur || 'EUR';
+    await Promise.all([['TRY', cur], [cur, 'TRY'], ['EUR', cur], ['USD', cur]].filter(([a, b]) => a !== b).map(([a, b]) => fetchRate(a, b).catch(() => null)));
   }
 
   function render(body, trip) {
@@ -125,5 +150,5 @@ const Tools = (() => {
     update();
   }
 
-  return { render };
+  return { render, prefetch, rate };
 })();

@@ -180,7 +180,7 @@ const Home = (() => {
           Planner.open(id, null, (prefs) => {
             const tr = Store.createTrip(Store.placeFromCity(id), Planner.generate(id, prefs, prefs.days), prefs);
             Router.go('trip/' + tr.id);
-            setTimeout(() => toast(t('planReady')), 400);
+            setTimeout(() => { toast(t('planReady')); Trip.optimizeRoute(false); }, 400);
           });
         });
         body.querySelector('#planCity').addEventListener('click', () => {

@@ -30,7 +30,8 @@ jobs:
           java-version: 21
 
       - name: Install dependencies
-        run: npm ci
+        # npm install (not ci) so new Capacitor plugins resolve even when the lockfile lags behind.
+        run: npm install --no-audit --no-fund
 
       - name: Copy web assets into the Android project
         run: npx cap sync android
