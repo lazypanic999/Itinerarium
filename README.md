@@ -239,4 +239,4 @@ Built by **Doğukan Sağlık**.
 
 </div>
 
-Promo sound effects and music: [Mixkit](https://mixkit.co/license/) (free licence).
+Promo footage, sound effects and music: [Mixkit](https://mixkit.co/license/) (free licence).
