@@ -564,11 +564,16 @@ select option { background: var(--sheet); color: var(--marble); }
 
 /* ---------- scene around drawings ---------- */
 .scene svg { width: 100%; height: auto; display: block; overflow: visible; }
-.sc-sun circle { fill: color-mix(in srgb, var(--gold) 30%, transparent); stroke: var(--gold); stroke-width: 1; }
-.sc-sun path { stroke: var(--gold); stroke-width: 1.2; stroke-linecap: round; }
+/* The sun and moon keep their own colours; only the drawing takes the city's accent. */
+.sc-sun circle { fill: rgba(232, 168, 48, .32); stroke: #d99a24; stroke-width: 1; }
+.sc-sun path { stroke: #d99a24; stroke-width: 1.2; stroke-linecap: round; }
 .sc-sun { animation: spin 60s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.sc-moon circle { fill: var(--gold); opacity: .8; }
+.sc-moon circle { fill: #efe3c2; opacity: .9; }
+/* Light theme: the muted city colours need a little more weight to read on the pale backgrounds. */
+:root[data-theme="light"] .a-main { opacity: 1; stroke-width: 1.45px; }
+:root[data-theme="light"] .a-detail { opacity: .8; stroke-width: 1px; }
+:root[data-theme="light"] .a-back { opacity: .42; }
 .sc-moon .sc-cut { fill: var(--bg); opacity: 1; }
 .sc-stars circle { fill: var(--marble); animation: twinkle 3.2s ease-in-out infinite; animation-delay: var(--d); }
 @keyframes twinkle { 50% { opacity: .15; } }

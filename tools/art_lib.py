@@ -387,7 +387,7 @@ def svg(main, detail='', back='', ground=True):
     g = '<path d="M40 88 L560 88" />' if ground else ''
     layers = []
     if back:
-        layers.append(f'<g stroke="var(--gold)" stroke-width="0.7" opacity="0.28" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="{back}" /></g>')
-    layers.append(f'<g stroke="var(--gold)" stroke-width="0.8" opacity="0.55" fill="none" stroke-linecap="round" stroke-linejoin="round">{f"<path d={chr(34)}{detail}{chr(34)} />" if detail else ""}{g}</g>')
-    layers.append(f'<g stroke="var(--gold)" stroke-width="1.2" opacity="0.9" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="{main}" /></g>')
+        layers.append(f'<g class="a-back" stroke="var(--gold)" stroke-width="0.7" opacity="0.28" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="{back}" /></g>')
+    layers.append(f'<g class="a-detail" stroke="var(--gold)" stroke-width="0.8" opacity="0.55" fill="none" stroke-linecap="round" stroke-linejoin="round">{f"<path d={chr(34)}{detail}{chr(34)} />" if detail else ""}{g}</g>')
+    layers.append(f'<g class="a-main" stroke="var(--gold)" stroke-width="1.2" opacity="0.9" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="{main}" /></g>')
     return '<svg viewBox="0 -16 600 106" xmlns="http://www.w3.org/2000/svg">' + ''.join(layers) + '</svg>'
