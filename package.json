@@ -22,6 +22,7 @@
     "@capacitor/geolocation": "^8.0.0",
     "@capacitor/local-notifications": "^8.0.0",
     "@capacitor/share": "^8.0.0",
+    "@capgo/capacitor-social-login": "^8.7.13",
     "cordova-plugin-purchase": "^13.20.0"
   },
   "engines": {

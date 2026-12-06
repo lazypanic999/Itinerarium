@@ -69,7 +69,8 @@ function prefsButtons() {
   return `
     <button class="icon-btn" data-action="theme" aria-label="${dark ? t('themeLight') : t('themeDark')}">${icon(dark ? 'sun' : 'moon')}</button>
     <button class="text-btn lang" data-action="lang" aria-label="${t('language')}">${APP_LANG === 'tr' ? 'EN' : 'TR'}</button>
-    <button class="icon-btn${Premium.isPro() ? ' is-pro' : ''}" data-action="settings" aria-label="${t('settings').title}">${icon(Premium.isPro() ? 'crown' : 'settings')}</button>`;
+    <button class="icon-btn${Premium.isPro() ? ' is-pro' : ''}" data-action="settings" aria-label="${t('settings').title}">${icon(Premium.isPro() ? 'crown' : 'settings')}</button>
+    <a class="icon-btn me-btn${Auth.user() ? ' signed' : ''}" href="#/profile" aria-label="${t('account').profile}">${Profile.get().avatar || Auth.user() ? Profile.avatar(null, 30) : icon('user')}</a>`;
 }
 function bindPrefs(scope) {
   scope.querySelectorAll('[data-action="theme"]').forEach((b) => b.addEventListener('click', () => { toggleTheme(); Router.render(); }));

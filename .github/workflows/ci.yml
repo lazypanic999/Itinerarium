@@ -28,3 +28,30 @@ jobs:
           for i in $(seq 1 20); do curl -fsS http://localhost:3000/api/health && exit 0; sleep 1; done
           docker logs app
           exit 1
+
+  database:
+    # Runs the Supabase migration on plain Postgres (with a small stand-in for Supabase's auth schema)
+    # and checks the access rules: strangers see nothing, members edit, owners hand trips over.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v5
+      - name: Migration and policy tests
+        run: |
+          P="psql -v ON_ERROR_STOP=1 -q"
+          $P -f supabase/tests/stub_supabase.sql
+          $P -f supabase/migrations/001_accounts_and_shared_trips.sql
+          $P -f supabase/migrations/001_accounts_and_shared_trips.sql
+          $P -f supabase/tests/policies_test.sql | tee out.txt
+          grep -q 'ALL POLICY TESTS PASSED' out.txt

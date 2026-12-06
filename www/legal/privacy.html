@@ -10,11 +10,11 @@
 <body>
 <nav><a href="index.html">Itinerarium</a> · <a href="gizlilik.html">Türkçe</a></nav>
 <h1>Privacy Policy</h1>
-<p class="meta">Effective 6 December 2026 · Version 1.0</p>
+<p class="meta">Effective 6 December 2026 · Version 1.1</p>
 
 <p>This policy explains how personal data is handled when you use the Itinerarium app and web version ("the App"). It is also the notice required by Turkey's Personal Data Protection Law No. 6698 (KVKK); the Turkish version is the binding text.</p>
 
-<p><strong>In short:</strong> no accounts, no ads, no analytics or tracking. Your trips, notes, photos and spending stay on your device and are never sent to us. Your location is used on your device and never leaves it.</p>
+<p><strong>In short:</strong> no ads, no analytics or tracking. An account is optional: as a guest, your trips, notes, photos and spending stay on your device. If you sign in with Google, your trips and profile are stored on our server in Germany so they are backed up and can be edited together with friends. Your photos and journal always stay on your device. Your location is used on your device and never leaves it. You can delete your account from inside the app at any time.</p>
 
 <h2>1. Who is responsible</h2>
 <p>Doğukan Sağlık, an individual developer. Contact: <a class="contact-email" href="#">iletisim@ornek.com</a></p>
@@ -22,7 +22,10 @@
 <h2>2. What data, and where</h2>
 <table>
 <tr><th>Data</th><th>Where</th><th>Details</th></tr>
-<tr><td>Trips, notes, photos you add, memories, spending, preferences</td><td>Your device only</td><td>Kept in the app's local storage. We cannot access it. Files you export (PDF, JSON, CSV) go only where you choose.</td></tr>
+<tr><td>As a guest: trips, notes and spending. Always: photos you add, memories, preferences</td><td>Your device only</td><td>Kept in the app's local storage. We cannot access it. Files you export (PDF, JSON, CSV) go only where you choose.</td></tr>
+<tr><td>Account data (only if you sign in): your Google account's e-mail address, name, profile photo address and Google user ID</td><td>Supabase (Frankfurt, Germany)</td><td>Google passes these to us when you sign in with Google. We never see your password.</td></tr>
+<tr><td>Profile (only if you sign in): display name, photo, chosen colour, travel style, badges and travel counts (cities, countries, continents, days)</td><td>Supabase (Frankfurt, Germany)</td><td>Kept so your profile follows you to another device. Your name, photo and colour are visible only to people you share a trip with.</td></tr>
+<tr><td>Trips in your account (only if you sign in): city, dates, activities, notes, flight and booking details, spending, who added what</td><td>Supabase (Frankfurt, Germany)</td><td>Kept for backup and shared planning. Everyone who joins a shared trip with its invite code can see and edit all of that trip. Photos you attach to activities and your journal are never uploaded.</td></tr>
 <tr><td>Location</td><td>Your device only</td><td>Used by "Near me", only with your permission, to work out distances. Never sent to a server or stored. You can revoke it in Android settings at any time.</td></tr>
 <tr><td>Technical data sent with internet requests: IP address, device/browser details, the city or place you search for, a city's coordinates, a currency pair</td><td>The providers listed below</td><td>Requests go to these services for photos, descriptions, maps, weather, exchange rates and place search. They carry nothing that names you (no name, e-mail or account), but like any internet request they reveal your IP address to the server.</td></tr>
 <tr><td>Premium purchase status</td><td>Your device and Google</td><td>Google Play handles payment; we never see card or payment details. The App only learns from Google whether Premium is active and keeps that on your device.</td></tr>
@@ -30,7 +33,7 @@
 </table>
 
 <h2>3. Why</h2>
-<p>To provide the App's features (planning, city guide, map, weather, currency conversion, place search); to recognise and restore Premium purchases; to keep the service secure and prevent abuse; to meet legal obligations.</p>
+<p>To provide the App's features (planning, city guide, map, weather, currency conversion, place search); if you create an account, to recognise you, sync your trips and profile between devices and let you plan together with the people you invite; to recognise and restore Premium purchases; to keep the service secure and prevent abuse; to meet legal obligations.</p>
 
 <h2>4. Legal bases</h2>
 <p>Performance of a contract (providing the App and Premium), compliance with legal obligations, and legitimate interests in security and abuse prevention (KVKK Art. 5/2 (c), (ç), (f); GDPR Art. 6(1)(b), (c), (f) where it applies). The App does not rely on consent; location and notification permissions are device permissions under your control.</p>
@@ -45,19 +48,21 @@
 <tr><td>CARTO</td><td>Map tiles</td><td>Spain / USA</td></tr>
 <tr><td>MET Norway</td><td>Weather</td><td>Norway</td></tr>
 <tr><td>Frankfurter</td><td>Exchange rates (European Central Bank data)</td><td>EU</td></tr>
-<tr><td>Google (Google Play, Play Billing)</td><td>Distribution and Premium payments</td><td>USA / Ireland</td></tr>
+<tr><td>Google (Google Play, Play Billing, Sign in with Google)</td><td>Distribution, Premium payments and optional sign-in</td><td>USA / Ireland</td></tr>
+<tr><td>Supabase Inc. (servers run by Amazon Web Services in Frankfurt)</td><td>Accounts, profiles, account and shared trips (as our data processor)</td><td>Germany (EU); company in the USA</td></tr>
 <tr><td>Render</td><td>Hosting the web version and weather relay</td><td>USA / EU</td></tr>
 <tr><td>GitHub</td><td>Hosting this page and app files</td><td>USA</td></tr>
 </table>
+<p><strong>Account data</strong> is stored on the servers of our processor Supabase in Germany, which under Turkish law (KVKK) is a cross-border transfer. It is made under the standard contract announced by the Turkish Data Protection Authority (KVKK art. 9/4), which is notified to the Authority within five business days of signing. Requests to the other services carry only what each request technically needs.</p>
 
 <h2>6. Retention</h2>
-<p>Data on your device stays until you delete it or uninstall the App; Settings &gt; "Delete all my data" removes everything at once. Rate-limit entries on our server last at most one hour. Google keeps purchase records under its own policy and legal retention periods.</p>
+<p>Data on your device stays until you delete it or uninstall the App; Settings &gt; "Delete all my data" removes everything at once. Account data is kept until you delete your account: Profile &gt; "Delete my account" (or the <a href="hesap-silme.html">account deletion page</a>) deletes your account, profile and the trips you own straight away, and they leave server backups within 30 days. Trips shared with others are not deleted, so the other members can keep using them; they pass to the longest-standing member and your name and photo are removed from them. We may delete accounts unused for a year, after warning you by e-mail. Rate-limit entries on our server last at most one hour. Google keeps purchase records under its own policy and legal retention periods.</p>
 
 <h2>7. Your rights</h2>
 <p>You can ask whether your data is processed, request information, correction or deletion, learn who receives it, object to decisions made solely by automated processing, and claim compensation for unlawful processing (KVKK Art. 11; GDPR rights where applicable). Write to <a class="contact-email" href="#">iletisim@ornek.com</a>; we answer free of charge within 30 days. You may complain to the Turkish Personal Data Protection Authority (or your local authority). Because most data lives only on your device, you can act on most requests yourself in the App.</p>
 
 <h2>8. Security</h2>
-<p>All connections use HTTPS. With no accounts or passwords there is no user database to leak. We recommend a screen lock to protect data on your device.</p>
+<p>All connections use HTTPS. We store no passwords; sign-in goes through Google. Only a trip's members can reach it on the server, enforced by the database itself (row level security). Invite codes stop working after 14 days. We recommend a screen lock to protect data on your device.</p>
 
 <h2>9. Children</h2>
 <p>The App is not directed at children under 13 and does not knowingly collect their data.</p>

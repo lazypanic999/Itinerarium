@@ -47,6 +47,7 @@ const Trip = (() => {
           ${icon('edit', 'small')}
         </button>
         ${trip.prefs ? `<p class="prefs-line">${escapeHtml(Planner.summary(trip.prefs))}</p>` : ''}
+        ${Sync.strip(trip)}
       </section>
       <div class="tab-body" id="tabBody"></div>
       <nav class="tabbar" aria-label="Sekmeler">
@@ -56,6 +57,9 @@ const Trip = (() => {
     app.querySelector('#tripTitle').addEventListener('change', (e) => { trip.title = e.target.value.trim(); save(); });
     app.querySelector('#editDates').addEventListener('click', openDates);
     app.querySelector('#tripMenu').addEventListener('click', openMenu);
+    const ms = app.querySelector('#membersStrip');
+    if (ms) ms.addEventListener('click', () => Sync.share(trip));
+    Sync.viewing(trip);
 
     if (isNewTrip) {
       app.classList.add('enter');
@@ -175,6 +179,7 @@ const Trip = (() => {
           <span class="act-title">${escapeHtml(a.title)}</span>
           <span class="act-meta">${icon(cat, 'small')}<span>${escapeHtml(t('cats')[cat])}${a.place ? ', ' + escapeHtml(a.place) : ''}</span>${a.tier ? `<span class="tier t${a.tier}">${'€'.repeat(a.tier)}</span>` : ''}</span>
           ${a.note ? `<span class="act-note">${escapeHtml(a.note)}</span>` : ''}
+          ${Sync.byline(trip, a)}
           ${a.photo ? `<img class="act-photo" src="${a.photo}" alt="">` : ''}
         </button>
       </li>`;
@@ -289,20 +294,23 @@ const Trip = (() => {
   }
 
   function openMenu() {
+    const leaving = Sync.isShared(trip);
     Sheet.open({
       title: cityName(trip.place),
       body: `
         <div class="menu-list">
           <button class="menu-item" data-m="offline">${icon('offline')}<span>${t('downloadTrip')}${trip.offlineAt ? ' ✓' : ''}</span>${Premium.isPro() ? '' : `<span class="pro-chip">PRO</span>`}</button>
+          <button class="menu-item" data-m="together">${icon('users')}<span>${t('share').together}</span>${Sync.isShared(trip) ? `<span class="menu-state">${trip.cloud.members.length}</span>` : ''}</button>
           <button class="menu-item" data-m="summary">${icon('camera')}<span>${t('shareSummary')}</span></button>
           <button class="menu-item" data-m="remind">${icon('bell')}<span>${t('reminders')}</span>${Premium.isPro() ? '' : `<span class="pro-chip">PRO</span>`}<span class="menu-state">${trip.reminders ? '●' : '○'}</span></button>
           <button class="menu-item" data-m="pdf">${icon('download')}<span>${t('exportPdf')}</span></button>
           <button class="menu-item" data-m="json">${icon('download')}<span>${t('exportJson')}</span></button>
           <button class="menu-item" data-m="import">${icon('upload')}<span>${t('importJson')}</span></button>
-          <button class="menu-item danger" data-m="delete">${icon('trash')}<span>${t('deleteTrip')}</span></button>
+          <button class="menu-item danger" data-m="delete">${icon(leaving ? 'logout' : 'trash')}<span>${leaving ? t('share').leave : t('deleteTrip')}</span></button>
         </div>`,
       render(sheet) {
         sheet.querySelector('[data-m="offline"]').addEventListener('click', () => { Sheet.close(); Premium.gate('offline', () => Offline.open(trip)); });
+        sheet.querySelector('[data-m="together"]').addEventListener('click', () => { Sheet.close(); Sync.share(trip); });
         sheet.querySelector('[data-m="summary"]').addEventListener('click', () => { Sheet.close(); Summary.open(trip); });
         sheet.querySelector('[data-m="remind"]').addEventListener('click', async () => {
           Sheet.close();
@@ -318,13 +326,14 @@ const Trip = (() => {
         });
         sheet.querySelector('[data-m="pdf"]').addEventListener('click', () => { Sheet.close(); exportPdf(trip); });
         sheet.querySelector('[data-m="json"]').addEventListener('click', () => {
-          const data = { app: 'itinerarium', version: 3, trip: { ...trip, days: trip.days.map((d) => ({ ...d, activities: d.activities.map(({ photo, ...rest }) => rest) })) } };
+          const { cloud, ...plain } = trip;
+          const data = { app: 'itinerarium', version: 3, trip: { ...plain, days: trip.days.map((d) => ({ ...d, activities: d.activities.map(({ photo, by, ...rest }) => rest) })) } };
           Native.saveFile(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), `${slug(cityName(trip.place))}-${t('fileSuffix')}.json`, cityName(trip.place));
           Sheet.close();
         });
         sheet.querySelector('[data-m="import"]').addEventListener('click', () => { Sheet.close(); Premium.guardNewTrip(importPlan); });
         sheet.querySelector('[data-m="delete"]').addEventListener('click', () => {
-          if (!confirm(t('confirmDeleteTrip')(cityName(trip.place)))) return;
+          if (!confirm((leaving ? t('share').confirmLeave : t('confirmDeleteTrip'))(cityName(trip.place)))) return;
           Store.removeTrip(trip.id);
           Sheet.close();
           trip = null;
@@ -350,7 +359,9 @@ function importPlan() {
         const data = JSON.parse(reader.result);
         let trip;
         if (data.app === 'itinerarium' && data.trip && Array.isArray(data.trip.days)) {
-          trip = { ...data.trip, id: uid(), createdAt: Date.now() };
+          const { cloud, ...plain } = data.trip;
+          trip = { ...plain, id: uid(), createdAt: Date.now() };
+          trip.days.forEach((d) => d.activities.forEach((a) => { delete a.by; }));
         } else if (Array.isArray(data.days) && CITIES[data.destination]) {
           trip = Store.createTrip(Store.placeFromCity(data.destination), null);
           trip.title = data.subtitle || '';

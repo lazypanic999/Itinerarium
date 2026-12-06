@@ -157,7 +157,8 @@ const Premium = (() => {
     if (isPro()) return fn();
     open(feature);
   }
-  function canCreateTrip() { return isPro() || Store.trips().length < FREE_TRIPS; }
+  // Trips friends shared with you do not count towards the free limit.
+  function canCreateTrip() { return isPro() || (typeof Sync !== 'undefined' ? Sync.ownedCount() : Store.trips().length) < FREE_TRIPS; }
   function guardNewTrip(fn) { if (canCreateTrip()) return fn(); open('trips'); }
 
   onChange((active) => { if (active) { toast(t('pro').welcome); if (document.querySelector('.pro-sheet')) Sheet.close(); Router.render(); } });

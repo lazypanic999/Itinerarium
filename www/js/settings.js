@@ -15,6 +15,8 @@ const Settings = (() => {
           <span><strong>${pro ? P.owned : P.title}</strong><small>${pro ? P.thanks : P.short}</small></span>
         </button>
         <ul class="menu-list settings-list">
+          <li><a class="menu-item account-row" href="#/profile">${Profile.avatar(null, 32)}<span><strong>${escapeHtml(Profile.displayName())}</strong><small>${escapeHtml(Auth.user() ? (Auth.user().email || '') : t('account').guest)}</small></span></a></li>
+          ${Auth.configured() && !Auth.user() ? `<li><button class="menu-item" id="setSignIn"><span class="g-mark" aria-hidden="true">G</span><span>${t('account').signIn}</span></button></li>` : ''}
           ${Premium.isNative() ? `<li><button class="menu-item" id="setRestore">${icon('download')}<span>${P.restore}</span></button></li>` : ''}
           ${pro ? `<li><button class="menu-item" id="setManage">${icon('settings')}<span>${P.manage}</span></button></li>` : ''}
           <li><button class="menu-item" data-legal="privacy">${icon('shield')}<span>${L.privacy}</span></button></li>
@@ -29,6 +31,8 @@ const Settings = (() => {
         <p class="tool-note center">Itinerarium ${VERSION}</p>`,
       render(sheet) {
         sheet.querySelector('#setPro').addEventListener('click', () => Premium.open());
+        const si = sheet.querySelector('#setSignIn'); if (si) si.addEventListener('click', () => { Sheet.close(); Auth.signIn(); });
+        sheet.querySelector('.account-row').addEventListener('click', () => Sheet.close());
         const r = sheet.querySelector('#setRestore'); if (r) r.addEventListener('click', Premium.restore);
         const m = sheet.querySelector('#setManage'); if (m) m.addEventListener('click', Premium.manage);
         sheet.querySelectorAll('[data-legal]').forEach((b) => b.addEventListener('click', () => openLegal(b.dataset.legal)));
@@ -77,6 +81,7 @@ const Settings = (() => {
   }
 
   async function deleteEverything() {
+    if (Auth.user()) await Auth.signOut().catch(() => null);
     try {
       for (const tr of Store.trips()) await Native.cancelReminders(tr).catch(() => null);
     } catch { /* no trips */ }

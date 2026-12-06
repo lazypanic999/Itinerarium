@@ -102,6 +102,7 @@ const Handbook = (() => {
 
   function showPhrase(f, i) {
     if (!Premium.isPro() && i >= Premium.FREE_PHRASES) { Premium.open('phrases'); return; }
+    Badges.bump('phrases');
     const lang = PHRASES[f.lang];
     const [local, say] = lang.rows[i];
     const label = PHRASE_LABELS[APP_LANG][PHRASE_KEYS[i]];

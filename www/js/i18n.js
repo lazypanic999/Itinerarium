@@ -85,7 +85,7 @@ const I18N = {
       restored: 'Pro geri yüklendi.', nothingToRestore: 'Bu Google hesabında Pro satın alımı bulunamadı.', unavailable: 'Mağaza şu an yanıt vermiyor, biraz sonra dene.', failed: 'Satın alma tamamlanamadı.',
       appOnly: 'Satın alma Android uygulamasında yapılır.', webNote: 'Pro, Google Play\'deki Android uygulamasından alınır.', getApp: 'Google Play\'de aç', watermark: 'Itinerarium ile planlandı'
     },
-    settings: { title: 'Ayarlar', contact: 'Bize yaz', deleteAll: 'Tüm verilerimi sil', deleteConfirm: 'Emin misin? Tekrar dokun', deleteInfo: 'Planların, notların, fotoğrafların ve harcamaların yalnızca bu cihazda duruyor. Silersen geri gelmez; Pro satın alımın Google hesabında kalır.' },
+    settings: { title: 'Ayarlar', contact: 'Bize yaz', deleteAll: 'Tüm verilerimi sil', deleteConfirm: 'Emin misin? Tekrar dokun', deleteInfo: 'Bu cihazdaki planların, notların, fotoğrafların ve harcamaların silinir; geri gelmez. Hesabındaki kopyalar için Profil > Hesabımı sil. Pro satın alımın Google hesabında kalır.' },
     legal: { privacy: 'Gizlilik ve KVKK', terms: 'Kullanım koşulları', licenses: 'Lisanslar' },
     photoCredit: 'Fotoğrafın yazarı ve lisansı',
     photoLicense: 'Fotoğraflar Wikimedia Commons\'tan; yazarını ve lisansını görmek için fotoğrafa dokun.',
@@ -243,7 +243,7 @@ const I18N = {
       restored: 'Pro restored.', nothingToRestore: 'No Pro purchase found on this Google account.', unavailable: 'The store is not responding. Try again shortly.', failed: 'The purchase did not go through.',
       appOnly: 'Purchases are made in the Android app.', webNote: 'Pro is available in the Android app on Google Play.', getApp: 'Open in Google Play', watermark: 'Planned with Itinerarium'
     },
-    settings: { title: 'Settings', contact: 'Contact us', deleteAll: 'Delete all my data', deleteConfirm: 'Sure? Tap again', deleteInfo: 'Your trips, notes, photos and spending live only on this device. Deleting them cannot be undone; a Pro purchase stays with your Google account.' },
+    settings: { title: 'Settings', contact: 'Contact us', deleteAll: 'Delete all my data', deleteConfirm: 'Sure? Tap again', deleteInfo: 'Your trips, notes, photos and spending on this device are deleted and cannot be restored. For the copies in your account use Profile > Delete my account. A Pro purchase stays with your Google account.' },
     legal: { privacy: 'Privacy and KVKK', terms: 'Terms of use', licenses: 'Licences' },
     photoCredit: 'Photo author and licence',
     photoLicense: 'Photos from Wikimedia Commons; tap a photo to see its author and licence.',

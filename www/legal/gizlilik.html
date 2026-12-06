@@ -10,11 +10,11 @@
 <body>
 <nav><a href="index.html">Itinerarium</a> · <a href="privacy.html">English</a></nav>
 <h1>Gizlilik Politikası ve KVKK Aydınlatma Metni</h1>
-<p class="meta">Yürürlük tarihi: 6 Aralık 2026 · Sürüm 1.0</p>
+<p class="meta">Yürürlük tarihi: 6 Aralık 2026 · Sürüm 1.1</p>
 
 <p>Bu metin, Itinerarium mobil uygulaması ve web sürümü ("Uygulama") kullanılırken kişisel verilerin nasıl işlendiğini, 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun ("KVKK") 10. maddesi ve Aydınlatma Yükümlülüğünün Yerine Getirilmesinde Uyulacak Usul ve Esaslar Hakkında Tebliğ uyarınca açıklar. Aynı zamanda Google Play'in istediği gizlilik politikasıdır.</p>
 
-<p><strong>Kısaca:</strong> Uygulamada hesap yok, reklam yok, analiz veya takip aracı yok. Gezi planların, notların, fotoğrafların ve harcamaların yalnızca kendi cihazında saklanır; bize gönderilmez. Konumun cihazında kullanılır ve hiçbir sunucuya gitmez.</p>
+<p><strong>Kısaca:</strong> Reklam yok, analiz veya takip aracı yok. Hesap açmak isteğe bağlıdır: misafir olarak kullanırsan gezi planların, notların, fotoğrafların ve harcamaların yalnızca kendi cihazında kalır. Google ile giriş yaparsan planların ve profilin, yedeklenmesi ve arkadaşlarınla ortak düzenlenebilmesi için Almanya'daki sunucumuzda saklanır. Fotoğrafların ve anı defterin her durumda yalnızca cihazında kalır. Konumun cihazında kullanılır ve hiçbir sunucuya gitmez. Hesabını uygulama içinden istediğin an silebilirsin.</p>
 
 <h2>1. Veri sorumlusu</h2>
 <p><span class="owner">Doğukan Sağlık</span> (gerçek kişi geliştirici). İletişim: <a class="contact-email" href="#">iletisim@ornek.com</a></p>
@@ -22,7 +22,10 @@
 <h2>2. Hangi veriler, nerede işlenir?</h2>
 <table>
 <tr><th>Veri</th><th>Nerede</th><th>Açıklama</th></tr>
-<tr><td>Gezi planları, notlar, eklediğin fotoğraflar, anılar, harcamalar, tercihlerin (dil, tema)</td><td>Yalnızca senin cihazın</td><td>Cihazın tarayıcı deposunda (localStorage) tutulur. Biz bu verilere erişemeyiz. Dışa aktardığın PDF/JSON/CSV dosyaları da yalnızca senin seçtiğin yere gider.</td></tr>
+<tr><td>Misafir olarak kullandığında gezi planları, notlar, harcamalar; her durumda eklediğin fotoğraflar, anılar ve tercihlerin (dil, tema)</td><td>Yalnızca senin cihazın</td><td>Cihazın tarayıcı deposunda (localStorage) tutulur. Biz bu verilere erişemeyiz. Dışa aktardığın PDF/JSON/CSV dosyaları da yalnızca senin seçtiğin yere gider.</td></tr>
+<tr><td>Hesap bilgileri (yalnızca giriş yaparsan): Google hesabının e-posta adresi, adı, profil fotoğrafının adresi ve Google kullanıcı kimliği</td><td>Supabase (Frankfurt, Almanya)</td><td>Google ile giriş yaptığında Google bu bilgileri bize iletir. Parolanı hiçbir zaman görmeyiz.</td></tr>
+<tr><td>Profil (yalnızca giriş yaparsan): görünen adın, profil fotoğrafın, seçtiğin renk, seyahat tarzın, rozetlerin ve gezi sayıların (şehir, ülke, kıta, gün)</td><td>Supabase (Frankfurt, Almanya)</td><td>Profilini başka bir cihazda da görebilmen için saklanır. Adın, fotoğrafın ve rengin yalnızca ortak plan yaptığın kişilere görünür.</td></tr>
+<tr><td>Hesaba bağlı planlar (yalnızca giriş yaparsan): şehir, tarihler, aktiviteler, notlar, uçuş ve rezervasyon bilgileri, harcamalar, kimin neyi eklediği</td><td>Supabase (Frankfurt, Almanya)</td><td>Yedekleme ve ortak planlama için saklanır. Ortak bir plana davet kodu ile katılan herkes o planın tamamını görür ve düzenleyebilir. Aktivitelere eklediğin fotoğraflar ve anı defterin sunucuya gönderilmez.</td></tr>
 <tr><td>Konum</td><td>Yalnızca senin cihazın</td><td>"Yakınımda" özelliğinde, yalnızca izin verirsen, yerlere uzaklığı hesaplamak için kullanılır. Hiçbir sunucuya gönderilmez, saklanmaz. İzni istediğin zaman Android ayarlarından geri alabilirsin.</td></tr>
 <tr><td>Bildirim izni</td><td>Yalnızca senin cihazın</td><td>Hatırlatıcılar cihazında zamanlanır; içerikleri cihazından çıkmaz.</td></tr>
 <tr><td>İnternet istekleriyle giden teknik veriler: IP adresi, cihaz/tarayıcı bilgisi, aranan şehir veya yer adı, şehrin koordinatları, para birimi çifti</td><td>Aşağıdaki hizmet sağlayıcılar</td><td>Fotoğraf, açıklama, harita, hava durumu, kur ve yer araması için bu hizmetlere istek gönderilir. İsteklerde senin kimliğini belirten bir bilgi (ad, e-posta, hesap) yoktur; ancak her internet isteğinde olduğu gibi IP adresin karşı sunucuya ulaşır.</td></tr>
@@ -31,7 +34,7 @@
 </table>
 
 <h2>3. İşleme amaçları</h2>
-<p>Uygulamanın temel işlevlerini sunmak (plan oluşturma, şehir rehberi, harita, hava durumu, kur çevirisi, yer araması); Premium satın alımını tanımak ve geri yüklemek; hizmetin güvenliğini sağlamak ve kötüye kullanımı önlemek; yasal yükümlülükleri yerine getirmek.</p>
+<p>Uygulamanın temel işlevlerini sunmak (plan oluşturma, şehir rehberi, harita, hava durumu, kur çevirisi, yer araması); hesap açtıysan seni tanımak, planlarını ve profilini cihazların arasında eşitlemek ve davet ettiğin kişilerle ortak plan yapmanı sağlamak; Premium satın alımını tanımak ve geri yüklemek; hizmetin güvenliğini sağlamak ve kötüye kullanımı önlemek; yasal yükümlülükleri yerine getirmek.</p>
 
 <h2>4. Hukuki sebepler</h2>
 <p>KVKK m.5/2 kapsamında: (c) bir sözleşmenin kurulması veya ifasıyla doğrudan ilgili olması (Uygulama hizmetinin ve Premium aboneliğin sunulması); (ç) veri sorumlusunun hukuki yükümlülüğünü yerine getirmesi; (f) ilgili kişinin temel hak ve özgürlüklerine zarar vermemek kaydıyla meşru menfaat (güvenlik ve kötüye kullanımın önlenmesi). Uygulama, açık rızaya dayanan bir işleme yapmaz; konum ve bildirim izinleri tamamen senin kontrolündeki cihaz izinleridir.</p>
@@ -46,24 +49,26 @@
 <tr><td>CARTO</td><td>Harita karoları</td><td>İspanya / ABD</td></tr>
 <tr><td>MET Norway (Norveç Meteoroloji Enstitüsü)</td><td>Hava durumu</td><td>Norveç</td></tr>
 <tr><td>Frankfurter</td><td>Döviz kurları (Avrupa Merkez Bankası verisi)</td><td>AB</td></tr>
-<tr><td>Google (Google Play, Play Faturalandırma)</td><td>Uygulamanın dağıtımı ve Premium ödemeleri</td><td>ABD / İrlanda</td></tr>
+<tr><td>Google (Google Play, Play Faturalandırma, Google ile Giriş)</td><td>Uygulamanın dağıtımı, Premium ödemeleri ve isteğe bağlı giriş</td><td>ABD / İrlanda</td></tr>
+<tr><td>Supabase Inc. (sunucuları Amazon Web Services, Frankfurt)</td><td>Hesaplar, profiller, hesaba bağlı ve ortak planlar (veri işleyen sıfatıyla)</td><td>Almanya (AB); şirket ABD</td></tr>
 <tr><td>Render</td><td>Web sürümünün ve hava durumu ara sunucusunun barındırılması</td><td>ABD / AB</td></tr>
 <tr><td>GitHub</td><td>Bu sayfanın ve uygulama dosyalarının barındırılması</td><td>ABD</td></tr>
 </table>
-<p>Bu isteklerde aktarılan veri, isteğin teknik olarak gerçekleşmesi için gereken bilgilerle sınırlıdır ve aktarım, KVKK m.9/6 kapsamında, hizmetin sunulması için zorunlu ve arızi niteliktedir. Bu servisleri kullanmak istemezsen ilgili özellikleri kullanmayabilir, uygulamayı çevrimdışı indirilmiş içerikle kullanabilirsin.</p>
+<p><strong>Hesap verileri:</strong> Giriş yaparsan hesap, profil ve plan verilerin, veri işleyenimiz Supabase'in Almanya'daki sunucularında saklanır; bu bir yurt dışına aktarımdır. Aktarım KVKK m.9/4 uyarınca Kurulca ilan edilen standart sözleşme ile yapılır ve sözleşme imzalandıktan sonra 5 iş günü içinde Kişisel Verileri Koruma Kurumuna bildirilir.</p>
+<p><strong>Diğer hizmetler:</strong> Bu isteklerde aktarılan veri, isteğin teknik olarak gerçekleşmesi için gereken bilgilerle sınırlıdır ve aktarım, KVKK m.9/6 kapsamında, hizmetin sunulması için zorunlu ve arızi niteliktedir. Bu servisleri kullanmak istemezsen ilgili özellikleri kullanmayabilir, uygulamayı çevrimdışı indirilmiş içerikle kullanabilirsin.</p>
 
 <h2>6. Toplama yöntemi</h2>
 <p>Veriler, Uygulama aracılığıyla elektronik ortamda, otomatik yollarla ve senin girdiğin bilgilerle toplanır.</p>
 
 <h2>7. Saklama süresi</h2>
-<p>Cihazındaki veriler, sen silene ya da uygulamayı kaldırana kadar cihazında kalır. Ayarlar &gt; "Tüm verilerimi sil" ile hepsini tek dokunuşla silebilirsin. Sunucudaki hız sınırlama kayıtları en fazla 1 saat bellekte tutulur. Satın alma kayıtlarını Google, kendi politikası ve yasal süreler boyunca saklar.</p>
+<p>Cihazındaki veriler, sen silene ya da uygulamayı kaldırana kadar cihazında kalır. Ayarlar &gt; "Tüm verilerimi sil" ile hepsini tek dokunuşla silebilirsin. Hesap verilerin, hesabını silene kadar saklanır: Profil &gt; "Hesabımı sil" (ya da <a href="hesap-silme.html">hesap silme sayfası</a>) ile hesabın, profilin ve sahibi olduğun planlar hemen silinir; sunucu yedeklerinden de en geç 30 gün içinde düşer. Başkalarıyla ortak olan planlar, diğer üyeler kullanmaya devam edebilsin diye silinmez, en eski üyeye devredilir; senin adın ve fotoğrafın bu planlardan kalkar. Bir yıl boyunca hiç kullanılmayan hesapları önceden e-posta ile haber vererek silebiliriz. Sunucudaki hız sınırlama kayıtları en fazla 1 saat bellekte tutulur. Satın alma kayıtlarını Google, kendi politikası ve yasal süreler boyunca saklar.</p>
 
 <h2>8. KVKK m.11 kapsamındaki hakların</h2>
 <p>Kişisel verinin işlenip işlenmediğini öğrenme; işlenmişse bilgi talep etme; işlenme amacını ve amacına uygun kullanılıp kullanılmadığını öğrenme; yurt içinde veya yurt dışında aktarıldığı üçüncü kişileri bilme; eksik veya yanlış işlenmişse düzeltilmesini isteme; KVKK m.7 çerçevesinde silinmesini veya yok edilmesini isteme; düzeltme ve silme işlemlerinin aktarılan üçüncü kişilere bildirilmesini isteme; münhasıran otomatik sistemlerle analiz edilmesi sonucu aleyhine bir sonuç çıkmasına itiraz etme; kanuna aykırı işleme nedeniyle zarara uğrarsan zararın giderilmesini talep etme haklarına sahipsin.</p>
 <p>Başvurunu <a class="contact-email" href="#">iletisim@ornek.com</a> adresine, Veri Sorumlusuna Başvuru Usul ve Esasları Hakkında Tebliğ'e uygun olarak (ad-soyad, iletişim bilgisi ve talebin) gönderebilirsin. Başvurular en geç 30 gün içinde ücretsiz yanıtlanır. Yanıtı yeterli bulmazsan Kişisel Verileri Koruma Kurulu'na şikâyet hakkın saklıdır. Verilerin büyük bölümü yalnızca cihazında tutulduğu için bunlara ilişkin taleplerin çoğunu doğrudan Uygulama içinden yerine getirebilirsin.</p>
 
 <h2>9. Güvenlik</h2>
-<p>Tüm bağlantılar HTTPS ile şifrelenir. Hesap ve parola olmadığı için sızabilecek bir kullanıcı veritabanı yoktur. Cihazındaki verilerin güvenliği için ekran kilidi kullanmanı öneririz.</p>
+<p>Tüm bağlantılar HTTPS ile şifrelenir. Parola tutmayız; giriş Google üzerinden yapılır. Sunucudaki her plana yalnızca üyeleri erişebilir; bu kural veritabanı düzeyinde (satır düzeyi güvenlik) uygulanır. Davet kodları 14 gün sonra geçersiz olur. Cihazındaki verilerin güvenliği için ekran kilidi kullanmanı öneririz.</p>
 
 <h2>10. Çocuklar</h2>
 <p>Uygulama 13 yaşından küçüklere yönelik değildir ve bilerek onlardan veri toplamaz.</p>

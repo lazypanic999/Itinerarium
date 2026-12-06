@@ -86,7 +86,9 @@ validated itinerary JSON ──► planner UI
 - **Backend:** a dependency-free Node.js service. It keeps the NVIDIA key on the server, gathers verified places from OpenStreetMap, asks the model to arrange only those places, and validates the answer before returning it.
 - **Weather, currency, search, photos and maps** come from MET Norway (CC BY 4.0, through `/api/weather` when needed), Frankfurter, Wikipedia/Wikimedia Commons (CC BY-SA, credited on every place), Photon/Nominatim and CARTO/OpenStreetMap tiles. Every one of them allows use in an app that sells subscriptions; Open-Meteo and NVIDIA's trial API do not, so they were removed or switched off.
 - **Itinerarium Pro** is sold through Google Play Billing (`cordova-plugin-purchase`): a yearly subscription with a free trial, or a lifetime purchase. Free users get everything except offline trips, more than two trips at a time, the full phrasebook, budgets and Excel export, reminders and the watermark-free summary card (`www/js/premium.js`).
-- **Privacy and KVKK:** no accounts, ads or analytics; trips, photos, spending and location stay on the device. The privacy notice, terms and licences live in `www/legal/`, are shown in the app (Settings) and are published to GitHub Pages. Settings has a one-tap "Delete all my data".
+- **Accounts and shared trips (optional):** sign in with Google through Supabase to back trips up and plan together. "Plan together" makes an 8-character invite code; everyone who joins can edit, and changes reach the others within a second or two through Supabase Realtime, with a live "who is here" dot. Each activity is its own row, so two people editing different stops never overwrite each other. Guest mode keeps working exactly as before. Setup: `docs/play-store/SUPABASE-KURULUM.md`; schema and access rules: `supabase/migrations/`.
+- **Profile and badges:** name, photo, colour and travel style (the plan wizard opens with it), a travel history map with city, country and continent counts, and 20 achievement badges, from First Step to Three Continents and Team Spirit.
+- **Privacy and KVKK:** no ads or analytics; as a guest, trips, photos, spending and location stay on the device. Signed-in trips are stored in Frankfurt; photos, the journal and location never leave the phone, and the account can be deleted in the app. The privacy notice, terms and licences live in `www/legal/`, are shown in the app (Settings) and are published to GitHub Pages. Settings has a one-tap "Delete all my data".
 - **Publishing:** `docs/play-store/YAYIN-REHBERI.md` walks through the Play Console steps; `scripts/make-upload-key.ps1` creates the upload key and GitHub secrets, and pushing a `v*` tag builds a signed `.aab` (`.github/workflows/release.yml`).
 
 ## Project layout
@@ -124,8 +126,15 @@ www/
   js/memories.js        photo journal
   js/ai-planner.js      AI plan form and backend detection
   js/pdf-export.js      PDF export (jsPDF and fonts load on first use)
-  vendor/               Leaflet, jsPDF, PDF fonts and their licenses
+  js/auth.js            optional Google sign-in through Supabase (Android: system account picker)
+  js/profile.js         profile screen: name, photo, colour, travel style, history map
+  js/badges.js          the 20 achievement badges and the counts behind them
+  js/sync.js            account sync, invite codes, realtime edits and presence for shared trips
+  vendor/               Leaflet, jsPDF, supabase-js, PDF fonts and their licenses
   fonts/                Cormorant Garamond, Jost, IBM Plex Mono (SIL Open Font License)
+supabase/
+  migrations/           tables, row level security, invite/join/leave/delete-account functions
+  tests/                policy tests run by CI on plain Postgres
 server/
   index.js              process entry point and graceful shutdown
   app.js                routes: /api/health, /api/ai-itinerary, static files
@@ -169,6 +178,8 @@ Without a key the planner, documents, journal and tools still work; only the AI 
 ```bash
 npm run check   # syntax-checks every script and verifies local references in www/index.html
 npm test        # API, validation, rate limit and static-file tests
+# Supabase schema and row level security, on a local Postgres 16 (CI runs this too):
+psql -f supabase/tests/stub_supabase.sql -f supabase/migrations/001_accounts_and_shared_trips.sql -f supabase/tests/policies_test.sql
 ```
 
 ## Configuration

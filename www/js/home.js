@@ -49,7 +49,7 @@ const Home = (() => {
       <li>
         <a class="trip-row" href="#/trip/${trip.id}" style="--gold:${(CITY_ACCENTS[trip.place.id] || [])[0] || 'var(--gold)'}">
           ${cityArt(trip.place) ? `<span class="trip-art" aria-hidden="true">${cityArt(trip.place)}</span>` : ''}
-          <span class="trip-when">${escapeHtml(countdown(trip))}</span>
+          <span class="trip-when">${escapeHtml(countdown(trip))}${Sync.isShared(trip) ? `<span class="shared-chip">${icon('users', 'small')}${trip.cloud.members.length}</span>` : ''}</span>
           <span class="trip-city">${escapeHtml(cityName(trip.place))}</span>
           <span class="trip-meta">${escapeHtml(countryName(trip.place.cc, trip.place.country))}, ${start ? escapeHtml(fmtRange(start, end)) : ''}</span>
           <span class="trip-progress" aria-label="${escapeHtml(t('progress')(done, acts.length))}"><span style="width:${pct}%"></span></span>
@@ -113,6 +113,7 @@ const Home = (() => {
           ${hintOnce('home') ? `<p class="hint" id="homeHint">${icon('info', 'small')}<span>${t('hintHome')}</span><button class="icon-btn tiny-x" aria-label="${t('close')}">${icon('close', 'small')}</button></p>` : ''}
           <p class="stats">${trips.length ? escapeHtml(t('stats')(trips.length, countries)) : escapeHtml(t('statsNone'))}</p>
           ${trips.length ? `<h2 class="section-title">${t('yourTrips')}</h2><ul class="trip-list">${trips.map(tripRow).join('')}</ul>` : ''}
+          ${Auth.configured() ? `<button class="chip join-chip" id="joinBtn">${icon('users', 'small')}<span>${t('share').join}</span></button>` : ''}
           <h2 class="section-title">${t('readyRoutes')}</h2>
           <div class="region-tabs" role="toolbar">
             ${Object.entries(t('regions')).map(([k, v]) => `<button class="chip" data-region="${k}" aria-pressed="${k === region}">${escapeHtml(v)}</button>`).join('')}
@@ -122,6 +123,8 @@ const Home = (() => {
         </section>
       </div>`;
     bindPrefs(app);
+    const jc = app.querySelector('#joinBtn');
+    if (jc) jc.addEventListener('click', () => Sync.openJoin());
     const hh = app.querySelector('#homeHint');
     if (hh) hh.querySelector('button').addEventListener('click', () => { hh.remove(); hintDone('home'); });
 
@@ -177,7 +180,7 @@ const Home = (() => {
         drawArt(body.querySelector('.sheet-art .scene-art svg'));
         const personal = body.querySelector('#personalPlan');
         if (personal) personal.addEventListener('click', () => Premium.guardNewTrip(() => {
-          Planner.open(id, null, (prefs) => {
+          Planner.open(id, Profile.style(), (prefs) => {
             const tr = Store.createTrip(Store.placeFromCity(id), Planner.generate(id, prefs, prefs.days), prefs);
             Router.go('trip/' + tr.id);
             setTimeout(() => { toast(t('planReady')); Trip.optimizeRoute(false); }, 400);

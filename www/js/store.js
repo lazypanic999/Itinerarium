@@ -61,6 +61,7 @@ const Store = (() => {
   function save() {
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify(load()));
+      window.dispatchEvent(new Event('itinerarium:saved'));
       return true;
     } catch {
       toast(t('storageFull'));
@@ -72,7 +73,8 @@ const Store = (() => {
     load,
     save,
     placeFromCity,
-    trips() { return Object.values(load().trips).sort((a, b) => (a.days[0]?.date || '').localeCompare(b.days[0]?.date || '')); },
+    // A shared trip that has not finished downloading has no days yet and stays hidden until it has.
+    trips() { return Object.values(load().trips).filter((tr) => tr.days && tr.days.length).sort((a, b) => (a.days[0]?.date || '').localeCompare(b.days[0]?.date || '')); },
     trip(id) { return load().trips[id] || null; },
     createTrip(place, plan, prefs) {
       const start = addDays(todayStr(), 21);
@@ -80,11 +82,21 @@ const Store = (() => {
       if (prefs) trip.prefs = prefs;
       load().trips[trip.id] = trip;
       save();
+      window.dispatchEvent(new CustomEvent('itinerarium:trip', { detail: trip }));
       return trip;
     },
     tripForPlace(placeId) { return this.trips().find((tr) => tr.place.id && tr.place.id === placeId) || null; },
-    touch(trip) { trip.updatedAt = Date.now(); load().trips[trip.id] = trip; load().lastTripId = trip.id; return save(); },
-    removeTrip(id) {
+    touch(trip) {
+      trip.updatedAt = Date.now(); load().trips[trip.id] = trip; load().lastTripId = trip.id;
+      const ok = save();
+      window.dispatchEvent(new CustomEvent('itinerarium:trip', { detail: trip }));
+      return ok;
+    },
+    put(trip) { load().trips[trip.id] = trip; save(); },
+    // opts.local: only forget the copy on this device (the server already dropped it).
+    removeTrip(id, opts) {
+      const tr = load().trips[id];
+      if (tr && !(opts && opts.local) && typeof Sync !== 'undefined') Sync.removed(tr);
       delete load().trips[id];
       load().journal = load().journal.filter((e) => e.tripId !== id);
       save();
