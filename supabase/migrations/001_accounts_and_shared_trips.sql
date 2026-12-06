@@ -228,7 +228,7 @@ end $$;
 -- Deletes the caller's account and everything tied to it. Shared trips they own pass to another member
 -- first, so friends do not lose their plans. Required by Google Play and KVKK art. 7.
 create or replace function public.delete_my_account()
-returns void language plpgsql security definer set search_path = public, auth, storage as $$
+returns void language plpgsql security definer set search_path = public, auth as $$
 declare
   me uuid := auth.uid();
   t record;
@@ -238,9 +238,8 @@ begin
     perform public.leave_trip(t.id);
   end loop;
   delete from public.trip_members where user_id = me;
-  if to_regclass('storage.objects') is not null then
-    execute 'delete from storage.objects where bucket_id = ''avatars'' and owner = $1' using me;
-  end if;
+  -- The profile photo is removed by the app through the Storage API first: Supabase blocks direct SQL deletes
+  -- from storage.objects so that files are never orphaned.
   delete from auth.users where id = me;
 end $$;
 

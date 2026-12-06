@@ -96,6 +96,8 @@ const Auth = (() => {
   // Google Play and KVKK both require that an account can be deleted from inside the app.
   async function deleteAccount() {
     if (!client || !user()) return false;
+    // The photo goes first, through Storage (the database may not delete stored files directly).
+    await client.storage.from('avatars').remove([`${user().id}/avatar.jpg`]).catch(() => null);
     const { error } = await client.rpc('delete_my_account');
     if (error) { toast(t('account').failed); return false; }
     if (typeof Sync !== 'undefined') Sync.detachAll();
