@@ -671,3 +671,52 @@ select option { background: var(--sheet); color: var(--marble); }
 .visa-visa, .visa-schengen { border-left-color: #c0533f; }
 .visa-card .tool-note a { color: var(--gold); }
 .menu-state { margin-left: auto; color: var(--gold); }
+
+/* ---------- Pro ---------- */
+.pro-chip { margin-left: 8px; padding: 1px 6px; border-radius: 4px; font: 600 10px/1.5 'IBM Plex Mono', monospace; letter-spacing: .08em; color: var(--bg); background: var(--gold); vertical-align: middle; }
+.menu-item .pro-chip { margin-left: auto; }
+.pro-sheet .sheet-body { text-align: center; }
+.pro-sheet.busy { pointer-events: none; opacity: .7; }
+.pro-crest { width: 64px; height: 64px; margin: 4px auto 10px; display: grid; place-items: center; border-radius: 50%; color: var(--gold); border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent); background: radial-gradient(circle, color-mix(in srgb, var(--gold) 18%, transparent), transparent 70%); }
+.pro-crest svg { width: 30px; height: 30px; }
+.pro-lead { font: italic 500 21px/1.35 'Cormorant Garamond', serif; margin: 0 auto 14px; max-width: 30ch; }
+.pro-perks { list-style: none; padding: 0; margin: 0 0 16px; text-align: left; display: grid; gap: 8px; }
+.pro-perks li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; font-size: 14px; color: var(--marble-dim); }
+.pro-perks li strong { color: var(--marble); font-weight: 500; }
+.pro-perks li svg { color: var(--gold); margin-top: 2px; }
+.pro-perks li.hl { padding: 8px 10px; margin: 0 -10px; border-radius: 10px; background: color-mix(in srgb, var(--gold) 12%, transparent); }
+.pro-plans { display: grid; gap: 10px; margin-bottom: 10px; }
+.pro-plan { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.pro-plan.featured { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; }
+.pro-plan-name { font-weight: 500; }
+.pro-plan-price { font: 600 20px/1 'Cormorant Garamond', serif; color: var(--gold); white-space: nowrap; }
+.pro-plan-price small { font: 400 12px 'Jost', sans-serif; color: var(--marble-dim); }
+.pro-plan-tag { position: absolute; top: -9px; left: 14px; padding: 1px 8px; border-radius: 999px; background: var(--gold); color: var(--bg); font: 600 11px/1.6 'Jost', sans-serif; }
+.pro-fine { font-size: 12px; line-height: 1.5; color: var(--marble-dim); margin: 6px 0 4px; text-align: left; }
+.pro-links { font-size: 12px; margin-top: 14px; }
+.pro-links a { color: var(--marble-dim); }
+.pro-owned { color: var(--gold); font-weight: 500; }
+.text-btn.block { display: block; width: 100%; padding: 10px; }
+.icon-btn.is-pro { color: var(--gold); }
+.phrase.locked { position: relative; }
+.phrase.locked .ph-local, .phrase.locked .ph-say { filter: blur(5px); user-select: none; }
+.ph-lock { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--gold); }
+
+/* ---------- settings and legal ---------- */
+.pro-banner { display: flex; gap: 12px; align-items: center; width: 100%; padding: 14px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--gold) 50%, transparent); background: linear-gradient(120deg, color-mix(in srgb, var(--gold) 16%, transparent), transparent); color: inherit; font: inherit; text-align: left; cursor: pointer; margin-bottom: 12px; }
+.pro-banner strong { display: block; font-weight: 500; }
+.pro-banner small { color: var(--marble-dim); }
+.pro-banner-ic { color: var(--gold); display: grid; place-items: center; }
+.settings-list { list-style: none; padding: 0; margin: 0 0 16px; }
+.settings-list .menu-item { width: 100%; text-decoration: none; color: inherit; }
+.danger-zone { border-top: 1px dashed var(--line); padding-top: 14px; }
+.danger-zone p { font-size: 13px; color: var(--marble-dim); margin: 0 0 10px; }
+.btn.danger { border-color: #b4553f; color: #d8735c; background: transparent; }
+.btn.danger.armed { background: #b4553f; color: #fff; }
+.tool-note.center { text-align: center; }
+.legal-body { font-size: 14px; line-height: 1.6; }
+.legal-body h2 { font: 600 15px 'Jost', sans-serif; color: var(--gold); margin: 18px 0 6px; }
+.legal-body .meta { font: 12px 'IBM Plex Mono', monospace; color: var(--gold); }
+.legal-body table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.legal-body th, .legal-body td { text-align: left; vertical-align: top; padding: 6px 6px 6px 0; border-bottom: 1px solid var(--line); }
+.legal-body a { color: var(--gold); }

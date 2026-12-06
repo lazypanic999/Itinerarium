@@ -134,6 +134,11 @@ const Summary = (() => {
     ctx.fillStyle = gold;
     ctx.font = '500 26px "IBM Plex Mono"';
     ctx.fillText('I T I N E R A R I U M', W / 2, H - 60);
+    if (!Premium.isPro()) {
+      // Free cards carry a small ribbon; Pro cards are clean.
+      ctx.save(); ctx.globalAlpha = 0.85; ctx.fillStyle = gold;
+      ctx.font = '500 24px "Jost"'; ctx.fillText(t('pro').watermark, W / 2, H - 100); ctx.restore();
+    }
 
     return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
   }

@@ -22,17 +22,22 @@ const TripMap = (() => {
     if (leaflet) { leaflet.remove(); leaflet = null; }
     leaflet = L.map(body.querySelector('#tripMap'), { zoomControl: false, attributionControl: true }).setView([trip.place.lat, trip.place.lon], 13);
     const dark = document.documentElement.dataset.theme === 'dark';
-    const tiles = Offline.tileLayer(dark ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png' : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png', {
+    // CARTO basemaps need a free API key (commercial use is free up to 1M tiles a month). Without one, the
+    // standard OpenStreetMap tiles are used, which are fine for light use but must not be prefetched.
+    const key = window.ITINERARIUM_CARTO_KEY || '';
+    const osm = () => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' });
+    const tiles = key ? Offline.tileLayer((dark ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png' : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png') + '?key=' + encodeURIComponent(key), {
       maxZoom: 19, subdomains: 'abcd',
       attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, © <a href="https://carto.com/attributions">CARTO</a>'
-    });
+    }) : osm();
     tiles.addTo(leaflet);
     let tileErrors = 0;
     tiles.on('tileerror', () => {
       if (++tileErrors !== 6) return;
       // CARTO unreachable: fall back to the standard OpenStreetMap tiles.
+      if (!key) return;
       leaflet.removeLayer(tiles);
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(leaflet);
+      osm().addTo(leaflet);
     });
     leaflet.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
     L.control.zoom({ position: 'bottomright' }).addTo(leaflet);

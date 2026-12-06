@@ -46,16 +46,16 @@ test('path traversal and unknown API routes return 404', async (t) => {
   assert.equal((await fetch(`${server.baseUrl}/api/nope`)).status, 404);
 });
 
-test('AI endpoint answers 503 when no key is configured', async (t) => {
-  const server = await startServer({ env: {} });
+test('AI endpoint stays off unless enabled with a key', async (t) => {
+  const server = await startServer({ env: { NVIDIA_API_KEY: 'only-a-key' } });
   t.after(server.close);
   const response = await post(server.baseUrl, request);
-  assert.equal(response.status, 503);
+  assert.equal(response.status, 404);
 });
 
 test('AI endpoint validates input before calling upstream', async (t) => {
   const upstream = fakeUpstream({ modelContent });
-  const server = await startServer({ env: { NVIDIA_API_KEY: 'test' }, fetchImpl: upstream.fetchImpl });
+  const server = await startServer({ env: { AI_ENABLED: '1', NVIDIA_API_KEY: 'test' }, fetchImpl: upstream.fetchImpl });
   t.after(server.close);
   assert.equal((await post(server.baseUrl, { ...request, dayCount: 0 })).status, 400);
   assert.equal((await post(server.baseUrl, '{broken')).status, 400);
@@ -64,7 +64,7 @@ test('AI endpoint validates input before calling upstream', async (t) => {
 
 test('AI endpoint returns a verified itinerary and keeps the key server-side', async (t) => {
   const upstream = fakeUpstream({ modelContent });
-  const server = await startServer({ env: { NVIDIA_API_KEY: 'secret-key' }, fetchImpl: upstream.fetchImpl });
+  const server = await startServer({ env: { AI_ENABLED: '1', NVIDIA_API_KEY: 'secret-key' }, fetchImpl: upstream.fetchImpl });
   t.after(server.close);
   const response = await post(server.baseUrl, request);
   assert.equal(response.status, 200);
@@ -78,14 +78,14 @@ test('AI endpoint returns a verified itinerary and keeps the key server-side', a
 
 test('AI endpoint maps upstream failures to 502', async (t) => {
   const upstream = fakeUpstream({ nimStatus: 500 });
-  const server = await startServer({ env: { NVIDIA_API_KEY: 'test' }, fetchImpl: upstream.fetchImpl });
+  const server = await startServer({ env: { AI_ENABLED: '1', NVIDIA_API_KEY: 'test' }, fetchImpl: upstream.fetchImpl });
   t.after(server.close);
   assert.equal((await post(server.baseUrl, request)).status, 502);
 });
 
 test('AI endpoint is rate limited per client', async (t) => {
   const upstream = fakeUpstream({ modelContent });
-  const server = await startServer({ env: { NVIDIA_API_KEY: 'test', AI_RATE_LIMIT: '2' }, fetchImpl: upstream.fetchImpl });
+  const server = await startServer({ env: { AI_ENABLED: '1', NVIDIA_API_KEY: 'test', AI_RATE_LIMIT: '2' }, fetchImpl: upstream.fetchImpl });
   t.after(server.close);
   assert.equal((await post(server.baseUrl, request)).status, 200);
   assert.equal((await post(server.baseUrl, request)).status, 200);
@@ -95,8 +95,31 @@ test('AI endpoint is rate limited per client', async (t) => {
 });
 
 test('oversized bodies are rejected with 413', async (t) => {
-  const server = await startServer({ env: { NVIDIA_API_KEY: 'test' }, fetchImpl: fakeUpstream({ modelContent }).fetchImpl });
+  const server = await startServer({ env: { AI_ENABLED: '1', NVIDIA_API_KEY: 'test' }, fetchImpl: fakeUpstream({ modelContent }).fetchImpl });
   t.after(server.close);
   const response = await post(server.baseUrl, { ...request, interests: 'x'.repeat(200_000) }).catch((e) => e);
   assert.ok(response instanceof Error || response.status === 413);
+});
+
+test('weather proxy sends an identifying User-Agent and caches by rounded coordinates', async (t) => {
+  let calls = 0, ua = '';
+  const fetchImpl = async (url, opts) => {
+    calls++; ua = opts.headers['User-Agent'];
+    assert.match(String(url), /api\.met\.no\/weatherapi\/locationforecast\/2\.0\/compact\?lat=41\.890&lon=12\.480/);
+    return { ok: true, status: 200, headers: { get: () => new Date(Date.now() + 3600e3).toUTCString() }, json: async () => ({ properties: { timeseries: [] } }) };
+  };
+  const server = await startServer({ env: {}, fetchImpl });
+  t.after(() => server.close());
+  const a = await fetch(`${server.baseUrl}/api/weather?lat=41.89012&lon=12.48001`);
+  const b = await fetch(`${server.baseUrl}/api/weather?lat=41.8904&lon=12.4799`);
+  assert.equal(a.status, 200); assert.equal(b.status, 200);
+  assert.equal(calls, 1);
+  assert.match(ua, /Itinerarium/);
+});
+
+test('weather proxy rejects missing coordinates', async (t) => {
+  const server = await startServer({ env: {} });
+  t.after(() => server.close());
+  const r = await fetch(`${server.baseUrl}/api/weather?lat=abc`);
+  assert.equal(r.status, 400);
 });

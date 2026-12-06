@@ -93,7 +93,7 @@ const Handbook = (() => {
     return `
       <p class="explore-sub left">${escapeHtml(H.phraseHint(APP_LANG === 'en' ? lang.en : lang.name))}</p>
       <ul class="phrases">${PHRASE_KEYS.map((k, i) => `
-        <li style="--i:${i}"><button class="phrase" data-ph="${i}">
+        <li style="--i:${i}"><button class="phrase${!Premium.isPro() && i >= Premium.FREE_PHRASES ? ' locked' : ''}" data-ph="${i}">${!Premium.isPro() && i >= Premium.FREE_PHRASES ? `<span class="ph-lock">${icon('lock', 'small')}</span>` : ''}
           <span class="ph-mean">${escapeHtml(labels[k])}</span>
           <span class="ph-local" lang="${lang.bcp}">${escapeHtml(lang.rows[i][0])}</span>
           <span class="ph-say">${escapeHtml(lang.rows[i][1])}</span>
@@ -101,6 +101,7 @@ const Handbook = (() => {
   }
 
   function showPhrase(f, i) {
+    if (!Premium.isPro() && i >= Premium.FREE_PHRASES) { Premium.open('phrases'); return; }
     const lang = PHRASES[f.lang];
     const [local, say] = lang.rows[i];
     const label = PHRASE_LABELS[APP_LANG][PHRASE_KEYS[i]];

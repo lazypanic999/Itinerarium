@@ -24,7 +24,7 @@ const Expenses = (() => {
         <div class="panel-head"><h2>${E.title}</h2><button class="btn small primary" id="addExp">${icon('plus')}<span>${E.add}</span></button></div>
         <div class="exp-total">
           <div><span class="fact-label">${E.total}</span><strong>${fmt(total, HOME)}</strong></div>
-          <button class="exp-budget" id="setBudget"><span class="fact-label">${E.daily}</span><strong>${budget ? fmt(budget, HOME) : E.setBudget}</strong></button>
+          <button class="exp-budget" id="setBudget"><span class="fact-label">${E.daily}${Premium.isPro() ? '' : ' <span class="pro-chip">PRO</span>'}</span><strong>${budget ? fmt(budget, HOME) : E.setBudget}</strong></button>
         </div>
         <ol class="exp-days">${trip.days.map((d, i) => {
           const v = byDay[i];
@@ -38,18 +38,21 @@ const Expenses = (() => {
           <li><span class="exp-what"><strong>${escapeHtml(x.note || E.cats[x.cat])}</strong><small>${escapeHtml(E.cats[x.cat])}, ${escapeHtml(fmtDay(x.date))}</small></span>
           <span class="exp-amt">${escapeHtml(x.amount.toLocaleString(locale()))} ${escapeHtml(x.cur)}${x.cur !== HOME && x.home ? `<small>${fmt(x.home, HOME)}</small>` : ''}</span>
           <button class="icon-btn tiny-x" data-del-exp="${x.id}" aria-label="${t('delete')}">${icon('close', 'small')}</button></li>`).join('')}</ul>` : `<p class="empty">${E.empty}</p>`}
+        ${list.length ? `<button class="btn small" id="expCsv">${icon('download')}<span>${E.csv}</span>${Premium.isPro() ? '' : '<span class="pro-chip">PRO</span>'}</button>` : ''}
       </section>`;
 
     el.querySelectorAll('[data-del-exp]').forEach((b) => b.addEventListener('click', () => {
       trip.expenses = trip.expenses.filter((x) => x.id !== b.dataset.delExp);
       Store.touch(trip); render(el, trip);
     }));
-    el.querySelector('#setBudget').addEventListener('click', () => {
+    el.querySelector('#setBudget').addEventListener('click', () => Premium.gate('budget', () => {
       const v = prompt(E.budgetPrompt, budget || '');
       if (v === null) return;
       trip.budgetDaily = Math.max(0, Number(String(v).replace(',', '.')) || 0);
       Store.touch(trip); render(el, trip);
-    });
+    }));
+    const csv = el.querySelector('#expCsv');
+    if (csv) csv.addEventListener('click', () => Premium.gate('budget', () => exportCsv(trip)));
     el.querySelector('#addExp').addEventListener('click', () => {
       const today = trip.days.find((d) => d.date === todayStr());
       const local = trip.place.cur || 'EUR';
@@ -87,6 +90,15 @@ const Expenses = (() => {
     // Fill in conversions that failed while offline.
     const missing = list.filter((x) => x.home == null);
     if (missing.length) Promise.all(missing.map(async (x) => { x.home = await toHome(x.amount, x.cur); })).then(() => { if (missing.some((x) => x.home != null)) { Store.touch(trip); render(el, trip); } });
+  }
+
+  // Spreadsheet-friendly export: semicolon separated (opens cleanly in Turkish Excel), UTF-8 with BOM.
+  function exportCsv(trip) {
+    const E = t('expenses');
+    const q = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+    const rows = [[t('date'), E.cat, t('note'), E.amount, E.currency, HOME].map(q).join(';')]
+      .concat(trip.expenses.map((x) => [x.date, E.cats[x.cat], x.note, String(x.amount).replace('.', ','), x.cur, x.home != null ? String(Math.round(x.home * 100) / 100).replace('.', ',') : ''].map(q).join(';')));
+    Native.saveFile(new Blob(['\ufeff' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' }), `${slug(cityName(trip.place))}-harcamalar.csv`, cityName(trip.place)).catch(() => {});
   }
 
   return { render };

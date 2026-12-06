@@ -1,4 +1,4 @@
-/* Offline download: before leaving, store a trip's photos, place coordinates, map tiles, weather and
+/* Offline download: before leaving, store a trip's photos, place coordinates, weather and
    exchange rate so the plan, map and guide keep working without a connection.
    Images and tiles go into the Cache Storage API; small JSON goes into localStorage. */
 const Offline = (() => {
@@ -28,19 +28,6 @@ const Offline = (() => {
     if (!res.ok) return false;
     await cache.put(url, res);
     return true;
-  }
-
-  // Slippy-map tile numbers for a lat/lon at a zoom level.
-  function tileXY(lat, lon, z) {
-    const n = 2 ** z;
-    const x = Math.floor((lon + 180) / 360 * n);
-    const r = lat * Math.PI / 180;
-    const y = Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n);
-    return [x, y];
-  }
-  function tileUrl(z, x, y, dark) {
-    const s = 'abcd'[(x + y) % 4];
-    return dark ? `https://${s}.basemaps.cartocdn.com/dark_all/${z}/${x}/${y}.png` : `https://${s}.basemaps.cartocdn.com/rastertiles/voyager/${z}/${x}/${y}.png`;
   }
 
   async function download(trip, onStep) {
@@ -74,24 +61,8 @@ const Offline = (() => {
     }
     if (!points.length) points = [{ lat: trip.place.lat, lon: trip.place.lon }];
 
-    // 3. Map tiles around the planned places, light and dark, zoom 12-16, capped to stay polite.
-    const dark = document.documentElement.dataset.theme !== 'light';
-    const lat = points.map((p) => p.lat), lon = points.map((p) => p.lon);
-    const pad = 0.008;
-    const box = [Math.min(...lat) - pad, Math.min(...lon) - pad, Math.max(...lat) + pad, Math.max(...lon) + pad];
-    const urls = [];
-    for (let z = 12; z <= 16; z++) {
-      const [x0, y1] = tileXY(box[0], box[1], z), [x1, y0] = tileXY(box[2], box[3], z);
-      for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) urls.push(tileUrl(z, x, y, dark));
-    }
-    const tiles = urls.slice(0, 450);
-    n = 0;
-    onStep('tiles', 0, tiles.length);
-    for (let i = 0; i < tiles.length; i += 6) {
-      await Promise.all(tiles.slice(i, i + 6).map((u) => store(TILES, u).catch(() => false)));
-      n = Math.min(tiles.length, i + 6);
-      onStep('tiles', n, tiles.length);
-    }
+    // Map tiles are not prefetched: CARTO and OpenStreetMap do not allow bulk downloading. Tiles you have
+    // already looked at stay in the browser cache and usually show offline too.
 
     // 4. Weather and exchange rate snapshots.
     onStep('extras', 0, 1);
@@ -100,7 +71,7 @@ const Offline = (() => {
 
     trip.offlineAt = new Date().toISOString();
     Store.touch(trip);
-    return { tiles: tiles.length, places: points.length };
+    return { places: points.length };
   }
 
   function open(trip) {
@@ -111,7 +82,7 @@ const Offline = (() => {
       body: `
         <p>${escapeHtml(S.intro)}</p>
         ${trip.offlineAt ? `<p class="sheet-sub">${escapeHtml(S.last(fmtDay(trip.offlineAt.slice(0, 10), { day: 'numeric', month: 'long' })))}</p>` : ''}
-        <ol class="dl-steps">${['photos', 'places', 'tiles', 'extras'].map((k) => `<li data-dl="${k}"><span class="dl-label">${escapeHtml(S.steps[k])}</span><span class="dl-bar"><span></span></span><span class="dl-n"></span></li>`).join('')}</ol>
+        <ol class="dl-steps">${['photos', 'places', 'extras'].map((k) => `<li data-dl="${k}"><span class="dl-label">${escapeHtml(S.steps[k])}</span><span class="dl-bar"><span></span></span><span class="dl-n"></span></li>`).join('')}</ol>
         <p class="tool-note">${escapeHtml(S.note)}</p>
         <button class="btn primary block" id="dlGo">${icon('offline')}<span>${S.go}</span></button>`,
       render(sheet) {

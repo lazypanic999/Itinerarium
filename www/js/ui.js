@@ -68,11 +68,13 @@ function prefsButtons() {
   const dark = document.documentElement.dataset.theme === 'dark';
   return `
     <button class="icon-btn" data-action="theme" aria-label="${dark ? t('themeLight') : t('themeDark')}">${icon(dark ? 'sun' : 'moon')}</button>
-    <button class="text-btn lang" data-action="lang" aria-label="${t('language')}">${APP_LANG === 'tr' ? 'EN' : 'TR'}</button>`;
+    <button class="text-btn lang" data-action="lang" aria-label="${t('language')}">${APP_LANG === 'tr' ? 'EN' : 'TR'}</button>
+    <button class="icon-btn${Premium.isPro() ? ' is-pro' : ''}" data-action="settings" aria-label="${t('settings').title}">${icon(Premium.isPro() ? 'crown' : 'settings')}</button>`;
 }
 function bindPrefs(scope) {
   scope.querySelectorAll('[data-action="theme"]').forEach((b) => b.addEventListener('click', () => { toggleTheme(); Router.render(); }));
   scope.querySelectorAll('[data-action="lang"]').forEach((b) => b.addEventListener('click', () => setLang(APP_LANG === 'tr' ? 'en' : 'tr')));
+  scope.querySelectorAll('[data-action="settings"]').forEach((b) => b.addEventListener('click', () => Settings.open()));
 }
 
 const Router = (() => {

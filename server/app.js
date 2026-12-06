@@ -45,6 +45,11 @@ function createApp({
   const serveStatic = createStaticHandler(webRoot);
   const aiLimiter = createRateLimiter({ limit: Number(env.AI_RATE_LIMIT || 10), windowMs: 60 * 60 * 1000, now });
   const trustProxy = env.TRUST_PROXY === '1';
+  // The AI planner stays off unless explicitly enabled: the free NVIDIA trial API may not serve a public app.
+  const aiEnabled = env.AI_ENABLED === '1' && Boolean(env.NVIDIA_API_KEY);
+  const weatherLimiter = createRateLimiter({ limit: Number(env.WEATHER_RATE_LIMIT || 120), windowMs: 60 * 60 * 1000, now });
+  const weatherCache = new Map();
+  const userAgent = env.MET_USER_AGENT || 'Itinerarium/1.0 github.com/lazypanic999/Itinerarium';
   const startedAt = now();
 
   function sendJson(response, status, body, headers = {}) {
@@ -66,10 +71,37 @@ function createApp({
 
     if (pathname === '/api/health') {
       if (request.method !== 'GET') return sendJson(response, 405, { error: 'Method not allowed.' }, { Allow: 'GET' });
-      return sendJson(response, 200, { status: 'ok', ai: Boolean(env.NVIDIA_API_KEY), uptimeSeconds: Math.round((now() - startedAt) / 1000) });
+      return sendJson(response, 200, { status: 'ok', ai: aiEnabled, uptimeSeconds: Math.round((now() - startedAt) / 1000) });
+    }
+
+    if (pathname === '/api/weather') {
+      // Proxy for MET Norway's forecast: sends the identifying User-Agent MET requires and honours its Expires
+      // header. Coordinates are rounded to ~100 m; nothing about the caller is stored.
+      if (request.method !== 'GET') return sendJson(response, 405, { error: 'Method not allowed.' }, { Allow: 'GET' });
+      const q = new URL(request.url, 'http://localhost').searchParams;
+      const lat = Number(q.get('lat')), lon = Number(q.get('lon'));
+      if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return sendJson(response, 400, { error: 'lat and lon are required.' });
+      const key = `${lat.toFixed(3)},${lon.toFixed(3)}`;
+      const hit = weatherCache.get(key);
+      if (hit && hit.expires > now()) return sendJson(response, 200, hit.body, { 'Cache-Control': 'public, max-age=600' });
+      const limit = weatherLimiter(clientKey(request, trustProxy));
+      if (!limit.allowed) return sendJson(response, 429, { error: 'Too many requests.' }, { 'Retry-After': String(limit.retryAfter) });
+      try {
+        const res = await fetchImpl(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`, { headers: { 'User-Agent': userAgent }, signal: AbortSignal.timeout(10000) });
+        if (!res.ok) throw new Error(`MET ${res.status}`);
+        const body = await res.json();
+        const exp = Date.parse(res.headers && res.headers.get ? res.headers.get('expires') : '') || now() + 30 * 60 * 1000;
+        if (weatherCache.size > 2000) weatherCache.clear();
+        weatherCache.set(key, { body, expires: Math.max(exp, now() + 10 * 60 * 1000) });
+        return sendJson(response, 200, body, { 'Cache-Control': 'public, max-age=600' });
+      } catch (error) {
+        logger.error(`[weather] ${error.message}`);
+        return sendJson(response, 502, { error: 'Weather is not available right now.' });
+      }
     }
 
     if (pathname === '/api/ai-itinerary') {
+      if (!aiEnabled) return sendJson(response, 404, { error: 'Not found.' });
       if (request.method !== 'POST') return sendJson(response, 405, { error: 'Method not allowed.' }, { Allow: 'POST' });
       const limit = aiLimiter(clientKey(request, trustProxy));
       if (!limit.allowed) {

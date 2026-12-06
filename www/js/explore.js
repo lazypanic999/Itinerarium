@@ -208,7 +208,10 @@ const Explore = (() => {
           Wiki.media(h[0]).then((urls) => {
             const all = [...new Set([...first, ...urls])].slice(0, 8);
             if (all.length < 2) return;
-            gal.innerHTML = all.map((u) => `<div class="gallery-item"><img src="${escapeHtml(u)}" alt="" decoding="async"></div>`).join('');
+            gal.innerHTML = all.map((u) => {
+              const page = commonsPage(u);
+              return `<div class="gallery-item">${page ? `<a href="${escapeHtml(page)}" target="_blank" rel="noopener" aria-label="${escapeHtml(t('photoCredit'))}">` : ''}<img src="${escapeHtml(u)}" alt="" decoding="async">${page ? '</a>' : ''}</div>`;
+            }).join('');
             const dots = sheet.querySelector('#galleryDots');
             dots.innerHTML = all.map((_, i) => `<span class="${i ? '' : 'on'}"></span>`).join('');
             gal.addEventListener('scroll', () => {
@@ -219,12 +222,19 @@ const Explore = (() => {
           let text = w.en, src = 'Wikipedia (EN)';
           if (APP_LANG === 'tr') { const tr = await Wiki.turkish(h[0]); if (tr) { text = tr; src = 'Vikipedi'; } }
           ex.textContent = text.extract ? text.extract.split(/(?<=\.)\s/).slice(0, 3).join(' ') : '';
-          sheet.querySelector('#spotSource').innerHTML = text.url ? `${t('sourceLabel')}: <a href="${escapeHtml(text.url)}" target="_blank" rel="noopener">${src}</a>` : '';
+          // Wikipedia text is CC BY-SA 4.0 and Commons photos carry their own licences: credit both.
+          sheet.querySelector('#spotSource').innerHTML = (text.url ? `${t('sourceLabel')}: <a href="${escapeHtml(text.url)}" target="_blank" rel="noopener">${src}</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. ` : '') + escapeHtml(t('photoLicense'));
         } catch {
           ex.textContent = t('offlineInfo');
         }
       }
     });
+  }
+
+  // upload.wikimedia.org/.../commons/thumb/a/ab/Name.jpg/640px-Name.jpg -> the file's Commons page (author, licence).
+  function commonsPage(url) {
+    const m = String(url).match(/upload\.wikimedia\.org\/wikipedia\/(?:commons|[a-z]+)\/(?:thumb\/)?[0-9a-f]\/[0-9a-f]{2}\/([^/?#]+)/);
+    return m ? `https://commons.wikimedia.org/wiki/File:${m[1]}` : '';
   }
 
   // A small strip of photos for the city sheet on the home screen.

@@ -22,43 +22,75 @@ const Tools = (() => {
   };
   function wxIcon(code) { const k = kind(code); return `<svg class="wx wx-${k}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${WX[k]}</svg>`; }
 
+  // MET Norway symbol codes grouped into the same drawable kinds.
+  function metKind(sym) {
+    const s = String(sym || '');
+    if (/thunder/.test(s)) return 'storm';
+    if (/snow|sleet/.test(s)) return 'snow';
+    if (/rain|showers/.test(s)) return 'rain';
+    if (/fog|cloudy$/.test(s) && !/partly/.test(s)) return 'cloud';
+    if (/partly|fair/.test(s)) return 'partly';
+    return 'clear';
+  }
+
+  // MET Norway (api.met.no): free for commercial use under CC BY 4.0. Forecast reaches about 9 days ahead.
+  // The app asks MET directly; if that is refused, it goes through our own server, which sends the identifying
+  // User-Agent MET asks for and caches responses.
+  async function fetchMet(lat, lon) {
+    const q = `lat=${(+lat).toFixed(3)}&lon=${(+lon).toFixed(3)}`;
+    const urls = [`https://api.met.no/weatherapi/locationforecast/2.0/compact?${q}`];
+    const base = (window.ITINERARIUM_API_URL || '').replace(/\/$/, '');
+    if (base || location.protocol.startsWith('http')) urls.push(`${base}/api/weather?${q}`);
+    let last;
+    for (const u of urls) {
+      try {
+        const res = await fetch(u, { signal: AbortSignal.timeout(10000) });
+        if (!res.ok) throw new Error(String(res.status));
+        return await res.json();
+      } catch (err) { last = err; }
+    }
+    throw last || new Error('weather');
+  }
+  // Hourly series to one row per local day: max/min temperature and the most common midday symbol.
+  function dailyFromMet(json, tzOffsetMin) {
+    const days = {};
+    for (const p of (json.properties && json.properties.timeseries) || []) {
+      const local = new Date(Date.parse(p.time) + tzOffsetMin * 60000);
+      const key = local.toISOString().slice(0, 10), hour = local.getUTCHours();
+      const d = days[key] || (days[key] = { max: -99, min: 99, sym: null, symHour: 99 });
+      const t = p.data.instant.details.air_temperature;
+      if (t != null) { d.max = Math.max(d.max, t); d.min = Math.min(d.min, t); }
+      const next = p.data.next_6_hours || p.data.next_1_hours || p.data.next_12_hours;
+      if (next && next.summary && Math.abs(hour - 12) < Math.abs(d.symHour - 12)) { d.sym = next.summary.symbol_code; d.symHour = hour; }
+    }
+    return days;
+  }
+
   async function loadWeather(el, trip) {
     const start = trip.days[0].date, end = trip.days[trip.days.length - 1].date;
     const { lat, lon } = trip.place;
-    const until = daysBetween(todayStr(), end);
     const fromNow = daysBetween(todayStr(), start);
-    let url, note;
-    if (fromNow >= -1 && until <= 15) {
-      url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=temperature_2m_max,temperature_2m_min,weathercode,precipitation_probability_max&timezone=auto&start_date=${start}&end_date=${end}`;
-      note = t('weatherForecast');
-    } else {
-      // Too far ahead (or in the past): show the same calendar days of last year.
-      const shift = (s) => { const d = parseDate(s); d.setFullYear(d.getFullYear() - (fromNow > 0 ? 1 : 0)); return toDateStr(d); };
-      const s = fromNow > 0 ? shift(start) : start, e = fromNow > 0 ? shift(end) : end;
-      url = `https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lon}&daily=temperature_2m_max,temperature_2m_min,weathercode,precipitation_sum&timezone=auto&start_date=${s}&end_date=${e}`;
-      note = fromNow > 0 ? t('weatherLastYear') : 'Open-Meteo.';
+    const credit = t('weatherCredit');
+    if (fromNow > 8) {
+      el.innerHTML = `<p class="empty">${escapeHtml(t('weatherTooFar')(fromNow - 8))}</p><p class="tool-note">${escapeHtml(credit)}</p>`;
+      return;
     }
-    let data = null, fromCache = false;
+    let days = null, fromCache = false;
+    // Rough local offset from longitude is enough to group hours into days.
+    const tz = Math.round(lon / 15) * 60;
     try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
-      data = await res.json();
-      if (!data.daily || !data.daily.time || !data.daily.time.length) throw new Error('empty');
-      Cache.set('weather:' + trip.id, { data, note });
+      days = dailyFromMet(await fetchMet(lat, lon), tz);
+      Cache.set('weather:' + trip.id, { days });
     } catch {
       const saved = Cache.get('weather:' + trip.id);
-      if (saved) { data = saved.data; note = saved.note; fromCache = true; }
+      if (saved && saved.days) { days = saved.days; fromCache = true; }
     }
-    try {
-      if (!data) throw new Error('none');
-      el.innerHTML = `<ul class="wx-row">${data.daily.time.map((_, i) => {
-        const date = trip.days[i] ? trip.days[i].date : data.daily.time[i];
-        const max = data.daily.temperature_2m_max[i], min = data.daily.temperature_2m_min[i];
-        if (max == null) return '';
-        return `<li><span class="wx-day">${escapeHtml(weekday(date))} ${parseDate(date).getDate()}</span>${wxIcon(data.daily.weathercode[i])}<span class="wx-max">${Math.round(max)}°</span><span class="wx-min">${Math.round(min)}°</span></li>`;
-      }).join('')}</ul><p class="tool-note">${escapeHtml(note)}${fromCache ? ' ' + escapeHtml(t('savedCopy')) : ''}</p>`;
-    } catch {
-      el.innerHTML = `<p class="empty">${t('weatherError')}</p>`;
-    }
+    const rows = days ? trip.days.map((d) => [d.date, days[d.date]]).filter(([, v]) => v && v.max > -99) : [];
+    if (!rows.length) { el.innerHTML = `<p class="empty">${t('weatherError')}</p>`; return; }
+    el.innerHTML = `<ul class="wx-row">${rows.map(([date, v]) => {
+      const k = metKind(v.sym);
+      return `<li><span class="wx-day">${escapeHtml(weekday(date))} ${parseDate(date).getDate()}</span><svg class="wx wx-${k}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${WX[k]}</svg><span class="wx-max">${Math.round(v.max)}°</span><span class="wx-min">${Math.round(v.min)}°</span></li>`;
+    }).join('')}</ul><p class="tool-note">${escapeHtml(t('weatherForecast'))} ${escapeHtml(credit)}${fromCache ? ' ' + escapeHtml(t('savedCopy')) : ''}</p>`;
   }
 
   let rateCache = {};

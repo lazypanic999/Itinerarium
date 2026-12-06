@@ -1,0 +1,12 @@
+:root { color-scheme: light dark; --ink: #2a241b; --bg: #f6f1e7; --gold: #9a7a18; --rule: #d9cfbd; }
+@media (prefers-color-scheme: dark) { :root { --ink: #ece4d3; --bg: #1c1913; --gold: #c9a227; --rule: #3a342a; } }
+html { background: var(--bg); color: var(--ink); }
+body { font: 17px/1.65 Georgia, 'Times New Roman', serif; max-width: 44rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+h1 { font-weight: 600; font-style: italic; font-size: 2.1rem; line-height: 1.2; margin: 0 0 .25rem; }
+h2 { font-size: 1.15rem; margin: 2.2rem 0 .5rem; color: var(--gold); }
+.meta { font: 14px/1.5 ui-monospace, Menlo, monospace; color: var(--gold); margin: 0 0 2rem; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { text-align: left; vertical-align: top; padding: .5rem .5rem .5rem 0; border-bottom: 1px solid var(--rule); }
+a { color: var(--gold); }
+nav { font: 14px/1.5 ui-monospace, Menlo, monospace; margin-bottom: 2rem; }
+.in-app nav, .in-app h1 { display: none; }

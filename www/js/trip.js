@@ -293,19 +293,20 @@ const Trip = (() => {
       title: cityName(trip.place),
       body: `
         <div class="menu-list">
-          <button class="menu-item" data-m="offline">${icon('offline')}<span>${t('downloadTrip')}${trip.offlineAt ? ' ✓' : ''}</span></button>
+          <button class="menu-item" data-m="offline">${icon('offline')}<span>${t('downloadTrip')}${trip.offlineAt ? ' ✓' : ''}</span>${Premium.isPro() ? '' : `<span class="pro-chip">PRO</span>`}</button>
           <button class="menu-item" data-m="summary">${icon('camera')}<span>${t('shareSummary')}</span></button>
-          <button class="menu-item" data-m="remind">${icon('bell')}<span>${t('reminders')}</span><span class="menu-state">${trip.reminders ? '●' : '○'}</span></button>
+          <button class="menu-item" data-m="remind">${icon('bell')}<span>${t('reminders')}</span>${Premium.isPro() ? '' : `<span class="pro-chip">PRO</span>`}<span class="menu-state">${trip.reminders ? '●' : '○'}</span></button>
           <button class="menu-item" data-m="pdf">${icon('download')}<span>${t('exportPdf')}</span></button>
           <button class="menu-item" data-m="json">${icon('download')}<span>${t('exportJson')}</span></button>
           <button class="menu-item" data-m="import">${icon('upload')}<span>${t('importJson')}</span></button>
           <button class="menu-item danger" data-m="delete">${icon('trash')}<span>${t('deleteTrip')}</span></button>
         </div>`,
       render(sheet) {
-        sheet.querySelector('[data-m="offline"]').addEventListener('click', () => { Sheet.close(); Offline.open(trip); });
+        sheet.querySelector('[data-m="offline"]').addEventListener('click', () => { Sheet.close(); Premium.gate('offline', () => Offline.open(trip)); });
         sheet.querySelector('[data-m="summary"]').addEventListener('click', () => { Sheet.close(); Summary.open(trip); });
         sheet.querySelector('[data-m="remind"]').addEventListener('click', async () => {
           Sheet.close();
+          if (!trip.reminders && !Premium.isPro()) { Premium.open('reminders'); return; }
           if (!Native.isApp()) { toast(t('remindersWeb')); return; }
           if (trip.reminders) {
             await Native.cancelReminders(trip).catch(() => null);
@@ -321,7 +322,7 @@ const Trip = (() => {
           Native.saveFile(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), `${slug(cityName(trip.place))}-${t('fileSuffix')}.json`, cityName(trip.place));
           Sheet.close();
         });
-        sheet.querySelector('[data-m="import"]').addEventListener('click', () => { Sheet.close(); importPlan(); });
+        sheet.querySelector('[data-m="import"]').addEventListener('click', () => { Sheet.close(); Premium.guardNewTrip(importPlan); });
         sheet.querySelector('[data-m="delete"]').addEventListener('click', () => {
           if (!confirm(t('confirmDeleteTrip')(cityName(trip.place)))) return;
           Store.removeTrip(trip.id);

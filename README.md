@@ -46,7 +46,7 @@ Every country dresses the app in its own pattern and tones, and every city has i
 
 ## What it does
 
-- A world map home screen. Drag and pinch it; dots are cities with starter plans and countries you have planned are gilded. Search finds any other place in the world through Open-Meteo geocoding.
+- A world map home screen. Drag and pinch it; dots are cities with starter plans and countries you have planned are gilded. Search finds any other place in the world through Photon (OpenStreetMap data).
 - 78 curated cities in 46 countries, each with a starter plan, a line drawing of its landmark and its own accent colour. The country sets the background tones and a pattern from its decorative tradition: arches for Italy, seigaiha waves for Japan, zellij for Morocco, a Greek key for Greece.
 - An Explore tab with about 470 must-see places. Photos and descriptions come from Wikipedia (Turkish article when one exists), UNESCO World Heritage and New 7 Wonders places are marked, and every place links to TikTok, Instagram and Google Maps so you can see what people actually share. One tap adds a place to a day.
 - A personal plan wizard: who you travel with, budget, pace, number of days and interests. It builds each day from the city's must-see places, a food guide (about 360 restaurants and bites, by price) and about 250 experiences filtered for couples, families, friends or solo travellers, without repeating anything.
@@ -56,7 +56,7 @@ Every country dresses the app in its own pattern and tones, and every city has i
 - A route map per day: activities are placed with Wikipedia coordinates, Photon or Nominatim (queued and cached) and drawn as numbered pins with a route line.
 - Route optimisation: places that are close to each other land on the same day, each day is ordered by walking distance, and lunch and dinner move to the day whose sights are nearest. It runs after the wizard and from the plan's Route button.
 - Near me: the city's sights, restaurants and your own plan sorted by distance from where you stand, with walking time and a one-tap walking route in Google Maps. Uses the Capacitor Geolocation plugin in the app and the browser's location on the web.
-- Offline trips: "Download this trip" stores photos, place coordinates, map tiles around your route (zoom 12 to 16, capped at 450 tiles), the weather and exchange rates, so the plan, map and handbook keep working without a connection.
+- Offline trips: "Download this trip" stores photos, place coordinates, the weather and exchange rates, so the plan, photos and handbook keep working without a connection. Map tiles are not bulk-downloaded, because the tile providers do not allow it.
 - Reminders: in the Android app, a local notification 30 minutes before each activity.
 - Spending: add what you spend in any currency and see it in Turkish lira, with a daily budget bar per day and a breakdown by category.
 - Visa info for holders of an ordinary Turkish passport for every curated country: visa free, e-visa, online permit, visa on arrival or visa needed, with the allowed stay, notes such as K-ETA or Thailand's TDAC, a link to the official source and the date it was last checked (December 2026). Rules change, so the card always says to check before you go.
@@ -84,7 +84,10 @@ validated itinerary JSON ──► planner UI
 
 - **Frontend:** plain HTML, CSS and JavaScript, split by feature with no build step. The same `www/` folder is served by the Node server and packaged for Android with Capacitor.
 - **Backend:** a dependency-free Node.js service. It keeps the NVIDIA key on the server, gathers verified places from OpenStreetMap, asks the model to arrange only those places, and validates the answer before returning it.
-- **Weather, currency, search, photos and maps** come straight from Open-Meteo, Frankfurter, Wikipedia, Nominatim and CARTO/OpenStreetMap tiles in the browser.
+- **Weather, currency, search, photos and maps** come from MET Norway (CC BY 4.0, through `/api/weather` when needed), Frankfurter, Wikipedia/Wikimedia Commons (CC BY-SA, credited on every place), Photon/Nominatim and CARTO/OpenStreetMap tiles. Every one of them allows use in an app that sells subscriptions; Open-Meteo and NVIDIA's trial API do not, so they were removed or switched off.
+- **Itinerarium Pro** is sold through Google Play Billing (`cordova-plugin-purchase`): a yearly subscription with a free trial, or a lifetime purchase. Free users get everything except offline trips, more than two trips at a time, the full phrasebook, budgets and Excel export, reminders and the watermark-free summary card (`www/js/premium.js`).
+- **Privacy and KVKK:** no accounts, ads or analytics; trips, photos, spending and location stay on the device. The privacy notice, terms and licences live in `www/legal/`, are shown in the app (Settings) and are published to GitHub Pages. Settings has a one-tap "Delete all my data".
+- **Publishing:** `docs/play-store/YAYIN-REHBERI.md` walks through the Play Console steps; `scripts/make-upload-key.ps1` creates the upload key and GitHub secrets, and pushing a `v*` tag builds a signed `.aab` (`.github/workflows/release.yml`).
 
 ## Project layout
 

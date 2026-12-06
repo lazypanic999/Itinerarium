@@ -13,7 +13,7 @@
   "author": "",
   "license": "ISC",
   "type": "commonjs",
-  "description": "Day-by-day travel planner for web and Android, with an AI itinerary service.",
+  "description": "Pocket travel handbook for Android and the web: day-by-day plans, city guides, phrases, maps and spending.",
   "dependencies": {
     "@capacitor/android": "^8.4.2",
     "@capacitor/cli": "^8.4.2",
@@ -21,7 +21,8 @@
     "@capacitor/filesystem": "^8.0.0",
     "@capacitor/geolocation": "^8.0.0",
     "@capacitor/local-notifications": "^8.0.0",
-    "@capacitor/share": "^8.0.0"
+    "@capacitor/share": "^8.0.0",
+    "cordova-plugin-purchase": "^13.20.0"
   },
   "engines": {
     "node": ">=20"

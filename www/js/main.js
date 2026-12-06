@@ -5,3 +5,4 @@ Router.add((parts) => parts[0] === 'trip' && parts[1], (parts) => Trip.render(pa
 Router.add(() => true, () => Home.render());
 
 Router.render();
+Premium.init();

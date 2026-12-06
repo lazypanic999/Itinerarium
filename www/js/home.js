@@ -176,17 +176,16 @@ const Home = (() => {
         Explore.preview(body.querySelector('#miniSpots'), id);
         drawArt(body.querySelector('.sheet-art .scene-art svg'));
         const personal = body.querySelector('#personalPlan');
-        if (personal) personal.addEventListener('click', () => {
+        if (personal) personal.addEventListener('click', () => Premium.guardNewTrip(() => {
           Planner.open(id, null, (prefs) => {
             const tr = Store.createTrip(Store.placeFromCity(id), Planner.generate(id, prefs, prefs.days), prefs);
             Router.go('trip/' + tr.id);
             setTimeout(() => { toast(t('planReady')); Trip.optimizeRoute(false); }, 400);
           });
-        });
+        }));
         body.querySelector('#planCity').addEventListener('click', () => {
-          const tr = trip || Store.createTrip(Store.placeFromCity(id), c.plan);
-          Sheet.close();
-          Router.go('trip/' + tr.id);
+          const go = () => { const tr = trip || Store.createTrip(Store.placeFromCity(id), c.plan); Sheet.close(); Router.go('trip/' + tr.id); };
+          trip ? go() : Premium.guardNewTrip(go);
         });
       }
     });
@@ -204,10 +203,13 @@ const Home = (() => {
         <button class="btn primary block" id="planPlace">${existing ? t('openPlan') : t('planThisCity')}</button>`,
       render(body) {
         body.querySelector('#planPlace').addEventListener('click', () => {
-          const { region: _r, country: _c, ...stored } = place;
-          const tr = existing || Store.createTrip({ ...stored, country: place.country }, null);
-          Sheet.close();
-          Router.go('trip/' + tr.id);
+          const go = () => {
+            const { region: _r, country: _c, ...stored } = place;
+            const tr = existing || Store.createTrip({ ...stored, country: place.country }, null);
+            Sheet.close();
+            Router.go('trip/' + tr.id);
+          };
+          existing ? go() : Premium.guardNewTrip(go);
         });
       }
     });
@@ -288,14 +290,25 @@ const Home = (() => {
     }));
   }
 
+  // Place search through Photon (komoot, OpenStreetMap data), used lightly and with a debounce.
   async function searchWorld(q, box, localIds) {
     const seq = ++searchSeq;
     try {
-      const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=${APP_LANG}&format=json`, { signal: AbortSignal.timeout(8000) });
+      const lang = APP_LANG === 'tr' ? 'default' : 'en';
+      const res = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=8&lang=${lang}&layer=city&layer=state&layer=country`, { signal: AbortSignal.timeout(8000) });
       const data = await res.json();
       if (seq !== searchSeq) return;
       const curatedNames = new Set(localIds.map((id) => normalizeText(CITIES[id].name.en)));
-      const results = (data.results || []).filter((p) => !curatedNames.has(normalizeText(p.name)) && p.feature_code !== 'PCLI');
+      const results = (data.features || [])
+        .filter((f) => f.properties && f.properties.type !== 'country' && f.geometry)
+        .map((f) => ({
+          id: `${f.properties.osm_type || 'X'}${f.properties.osm_id}`,
+          name: f.properties.name,
+          latitude: f.geometry.coordinates[1], longitude: f.geometry.coordinates[0],
+          country: f.properties.country || '', country_code: (f.properties.countrycode || '').toUpperCase(),
+          admin1: f.properties.state || ''
+        }))
+        .filter((p, i, arr) => p.name && !curatedNames.has(normalizeText(p.name)) && arr.findIndex((o) => o.name === p.name && o.country === p.country) === i);
       renderResults(box, localIds, results);
     } catch {
       if (seq === searchSeq) renderResults(box, localIds, 'offline');
