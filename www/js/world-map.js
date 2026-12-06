@@ -50,17 +50,29 @@ function createWorldMap(container, options) {
   lands.innerHTML = WORLD_SHAPES.map(([iso, name, d]) => `<path data-iso="${iso}" data-name="${escapeHtml(name)}" d="${d}"/>`).join('');
 
   let pxWidth = 1;
-  function applyView() {
+  // Redrawing the map is the expensive part, so pointer and wheel events only ask for a redraw and it
+  // happens at most once per frame. Dot sizes change only with zoom, and labels are re-placed a few times
+  // a second while a finger is down, then once more when it lifts.
+  let lastU = 0, lastLabels = 0, frame = 0, gesturing = false;
+  function applyView(force) {
     svg.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.h}`);
     const u = view.w / pxWidth; // map units per screen pixel
-    dotLayer.querySelectorAll('circle').forEach((c) => {
-      const trip = c.classList.contains('trip');
-      c.setAttribute('r', ((trip ? 7.5 : 4.5) * u).toFixed(3));
-      c.setAttribute('stroke-width', ((trip ? 2.5 : 1.8) * u).toFixed(3));
-    });
+    if (force || Math.abs(u - lastU) > lastU * 1e-4) {
+      lastU = u;
+      dotLayer.querySelectorAll('circle').forEach((c) => {
+        const trip = c.classList.contains('trip');
+        c.setAttribute('r', ((trip ? 7.5 : 4.5) * u).toFixed(3));
+        c.setAttribute('stroke-width', ((trip ? 2.5 : 1.8) * u).toFixed(3));
+      });
+    }
     const showLabels = u < 0.6;
     labelLayer.style.display = showLabels ? '' : 'none';
-    if (showLabels) placeLabels(u);
+    const now = performance.now();
+    if (showLabels && (force || !gesturing || now - lastLabels > 180)) { placeLabels(u); lastLabels = now; }
+  }
+  function requestView() {
+    if (frame) return;
+    frame = requestAnimationFrame(() => { frame = 0; applyView(); });
   }
 
   // Greedy label placement: trips first, then cities; a label is hidden if it would overlap one already placed.
@@ -113,7 +125,7 @@ function createWorldMap(container, options) {
       view.x = cx - view.w / 2; view.y = cy - view.h / 2;
     }
     clampView();
-    applyView();
+    applyView(true);
   }
 
   function clientToMap(clientX, clientY) {
@@ -129,7 +141,7 @@ function createWorldMap(container, options) {
     view.y = my - (my - view.y) * f;
     view.w = nw;
     clampView();
-    applyView();
+    requestView();
   }
 
   let anim = null;
@@ -182,7 +194,7 @@ function createWorldMap(container, options) {
     }).join('');
     // Trips are drawn last so they sit on top.
     dotLayer.querySelectorAll('circle.trip').forEach((c) => dotLayer.appendChild(c));
-    applyView();
+    applyView(true);
   }
 
   function setCountries(states) {
@@ -205,6 +217,7 @@ function createWorldMap(container, options) {
   svg.addEventListener('pointerdown', (e) => {
     svg.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    gesturing = true;
     if (pointers.size === 1) { downAt = { x: e.clientX, y: e.clientY, t: performance.now(), target: e.target }; moved = false; }
     if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
@@ -221,7 +234,7 @@ function createWorldMap(container, options) {
       const rect = svg.getBoundingClientRect();
       view.x -= (e.clientX - prev.x) / rect.width * view.w;
       view.y -= (e.clientY - prev.y) / rect.height * view.h;
-      clampView(); applyView();
+      clampView(); requestView();
     } else if (pointers.size === 2 && pinchStart) {
       moved = true;
       const [a, b] = [...pointers.values()];
@@ -236,12 +249,12 @@ function createWorldMap(container, options) {
     pointers.delete(e.pointerId);
     if (pointers.size < 2) pinchStart = null;
     if (pointers.size === 0 && downAt && !moved) handleTap(downAt.target, e);
-    if (pointers.size === 0) downAt = null;
+    if (pointers.size === 0) { downAt = null; gesturing = false; applyView(true); }
   };
   svg.addEventListener('pointerup', end);
   // The map handles taps itself, so the browser's follow-up click is not needed (it would hit whatever opened).
   svg.addEventListener('touchend', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
-  svg.addEventListener('pointercancel', (e) => { pointers.delete(e.pointerId); downAt = null; pinchStart = null; });
+  svg.addEventListener('pointercancel', (e) => { pointers.delete(e.pointerId); downAt = null; pinchStart = null; if (!pointers.size) { gesturing = false; applyView(true); } });
 
   let lastTap = 0;
   function handleTap(target, e) {

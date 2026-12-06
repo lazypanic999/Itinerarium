@@ -167,3 +167,13 @@ function cityScene(place) {
   }
   return `<div class="scene"><svg viewBox="0 -36 600 126" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${layer}${inner}</svg></div>`;
 }
+
+// Pauses a scene's sky while it is scrolled out of view, and every animation while the app is hidden.
+(() => {
+  if (typeof IntersectionObserver === 'undefined') return;
+  const io = new IntersectionObserver((entries) => entries.forEach((e) => e.target.classList.toggle('idle', !e.isIntersecting)));
+  const seen = new WeakSet();
+  const scan = () => document.querySelectorAll('.scene').forEach((el) => { if (!seen.has(el)) { seen.add(el); io.observe(el); } });
+  new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('visibilitychange', () => document.documentElement.classList.toggle('app-hidden', document.hidden));
+})();
