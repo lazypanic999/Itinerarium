@@ -6,7 +6,7 @@ Kodda yapılması gerekenler hazır. Bu liste, yalnızca senin hesabınla yapıl
 
 - [ ] **Hesap türü.** Kişisel hesap ($25): 13 Kasım 2023'ten sonra açılan kişisel hesaplar, üretime çıkmadan önce **en az 12 test kullanıcısıyla 14 gün kesintisiz kapalı test** yapmak zorunda. Kuruluş hesabı bu kuraldan muaf ama şirket ve D-U-N-S numarası ister. Şirketin yoksa kişisel hesap aç ve testi şimdiden planla.
 - [ ] **Satış yapılan ülkeler.** Ücretli içerik satıyorsan Google, AB'de "tacir" bilgisi (adres ve telefon) ister ve bunu mağaza sayfasında gösterir. İstemezsen ilk sürümü yalnızca Türkiye'de yayınla.
-- [ ] **İletişim e-postası.** `www/legal/contact.js` dosyasındaki `iletisim@ornek.com` adresini kendi adresinle değiştir. Uygulama, gizlilik sayfaları ve "Bize yaz" hepsi bu satırı kullanır.
+- [x] **İletişim e-postası.** `www/legal/contact.js`: dogukansaglik8563@gmail.com. Değiştirmek için o tek satır yeter.
 
 ## 1. Servis anahtarları (ücretsiz)
 

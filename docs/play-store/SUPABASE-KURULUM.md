@@ -56,7 +56,7 @@ Bunlar gizli değildir, commit edilebilir. **service_role / secret key'i asla uy
 - **KVKK yurt dışı aktarım:** Veriler Almanya'da duruyor, bu KVKK açısından yurt dışına aktarım. Gizlilik metni, Kurul'un ilan ettiği **standart sözleşme** ile aktarım yapıldığını ve sözleşmenin imzadan sonraki **5 iş günü** içinde Kurum'a bildirildiğini söylüyor. Bunu gerçekten yapman gerekiyor: Supabase'in kendi DPA'sı (AB standart sözleşme maddeleri) KVKK standart sözleşmesinin yerine geçmez. Supabase Türkçe standart sözleşmeyi imzalamazsa seçenekler: bir avukata danışmak, ya da Supabase'i (açık kaynak) Türkiye'deki bir sunucuda kendin barındırıp aktarımı tamamen ortadan kaldırmak. Bu madde netleşmeden hesapları açık yayınlama; o zamana kadar runtime-config'i boş bırakırsan uygulama misafir modunda yayına çıkabilir.
 - **VERBİS:** 50'den az çalışan ve 100 milyon TL'nin altında bilanço ile ana faaliyetin özel nitelikli veri işlemek olmadığı sürece kayıt yükümlülüğü yok.
 - **Play Console:** Veri güvenliği formunu `data-safety.md`'deki yeni cevaplarla güncelle; "Hesap silme" alanına `https://dogukansaglik.com/Itinerarium/hesap-silme.html` yaz.
-- **İletişim e-postası:** `www/legal/contact.js` içindeki `iletisim@ornek.com` hâlâ yer tutucu. Hesap silme sayfası bu adresi kullanıyor.
+- **İletişim e-postası:** dogukansaglik8563@gmail.com (`www/legal/contact.js`).
 
 ## 5. Maliyet ve sınırlar
 

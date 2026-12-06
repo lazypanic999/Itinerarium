@@ -72,8 +72,9 @@ const Auth = (() => {
         const { error } = await client.auth.signInWithIdToken({ provider: 'google', token, nonce: rawNonce });
         if (error) throw error;
       } else {
-        const { error } = await client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
-        if (error) throw error;
+        // Accounts are an Android-app feature; the browser build stays guest-only.
+        toast(A.appOnly);
+        return false;
       }
       return true;
     } catch (e) {

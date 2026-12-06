@@ -3,20 +3,94 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Itinerarium · Yasal</title>
-<link rel="stylesheet" href="legal.css">
+<title>Itinerarium · Cebindeki seyahat el kitabı</title>
+<meta name="description" content="Şehir şehir hazır rotalar, sana göre gezi planı, cümle kılavuzu, harcamalar ve arkadaşlarınla ortak plan. Android için ücretsiz.">
+<meta property="og:title" content="Itinerarium · Cebindeki seyahat el kitabı">
+<meta property="og:description" content="Gezini planla, arkadaşlarınla birlikte düzenle. Android için ücretsiz.">
+<meta property="og:image" content="https://dogukansaglik.com/Itinerarium/img/og.jpg">
+<meta property="og:url" content="https://dogukansaglik.com/Itinerarium/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.png">
 <script src="contact.js"></script>
+<style>
+@font-face { font-family: 'Cormorant'; src: url(fonts/cormorant.woff) format('woff'); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: 'Cormorant'; src: url(fonts/cormorant-italic.woff) format('woff'); font-style: italic; font-display: swap; }
+@font-face { font-family: 'Jost'; src: url(fonts/jost.woff) format('woff'); font-weight: 300 600; font-display: swap; }
+:root { --bg: #f4eddf; --ink: #2a241b; --dim: #6f6453; --gold: #9a7a18; --rule: #dccfb6; --btn: #2a241b; --btn-ink: #f4eddf; }
+@media (prefers-color-scheme: dark) { :root { --bg: #17140f; --ink: #ece4d3; --dim: #a39880; --gold: #d0ab3a; --rule: #362f24; --btn: #d0ab3a; --btn-ink: #17140f; } }
+* { box-sizing: border-box; }
+html { background: var(--bg); color: var(--ink); }
+body { margin: 0; font: 17px/1.6 Jost, system-ui, sans-serif; }
+main { max-width: 980px; margin: 0 auto; padding: 48px 22px 64px; }
+.hero { display: grid; grid-template-columns: 1fr; gap: 36px; align-items: center; }
+@media (min-width: 820px) { .hero { grid-template-columns: 1.05fr .95fr; } }
+.mark { display: flex; align-items: center; gap: 12px; color: var(--gold); letter-spacing: .32em; font-size: 13px; }
+.mark img { width: 40px; height: 40px; border-radius: 10px; }
+h1 { font-family: Cormorant, Georgia, serif; font-weight: 500; font-size: clamp(44px, 8vw, 74px); line-height: .98; margin: 22px 0 18px; letter-spacing: -.01em; }
+h1 em { color: var(--gold); }
+.lead { font-size: 19px; color: var(--dim); max-width: 32em; margin: 0 0 28px; }
+.dl { display: inline-flex; align-items: center; gap: 14px; padding: 16px 26px 16px 22px; border-radius: 999px; background: var(--btn); color: var(--btn-ink); text-decoration: none; font-weight: 500; font-size: 18px; }
+.dl:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
+.dl svg { width: 22px; height: 22px; }
+.fine { font-size: 14px; color: var(--dim); margin: 14px 0 0; }
+.phones { display: flex; gap: 14px; justify-content: center; }
+.phones img { width: 31%; max-width: 200px; height: auto; aspect-ratio: 9 / 16; border-radius: 22px; border: 1px solid var(--rule); box-shadow: 0 18px 40px rgba(40, 30, 10, .18); }
+.phones img:nth-child(2) { transform: translateY(-22px); }
+h2 { font-family: Cormorant, Georgia, serif; font-weight: 500; font-size: 34px; margin: 64px 0 18px; }
+ol.steps { padding: 0; margin: 0; list-style: none; counter-reset: s; display: grid; gap: 14px; max-width: 38em; }
+ol.steps li { counter-increment: s; display: grid; grid-template-columns: 44px 1fr; gap: 12px; }
+ol.steps li::before { content: counter(s); font-family: Cormorant, Georgia, serif; font-size: 30px; line-height: 1; color: var(--gold); }
+.together { border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 8px 0 26px; margin-top: 56px; }
+.together p { max-width: 38em; }
+footer { max-width: 980px; margin: 0 auto; padding: 0 22px 48px; font-size: 14px; color: var(--dim); }
+footer a { color: var(--gold); }
+footer ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+@media (prefers-reduced-motion: no-preference) { .dl { transition: transform .15s ease; } .dl:hover { transform: translateY(-1px); } }
+</style>
 </head>
 <body>
-<h1>Itinerarium</h1>
-<p class="meta">Cebindeki seyahat el kitabı · A pocket travel handbook</p>
-<ul>
-<li><a href="gizlilik.html">Gizlilik Politikası ve KVKK Aydınlatma Metni</a> · <a href="privacy.html">Privacy Policy</a></li>
-<li><a href="kosullar.html">Kullanım Koşulları</a> · <a href="terms.html">Terms of Use</a></li>
-<li><a href="hesap-silme.html">Hesap silme · Account deletion</a></li>
-<li><a href="lisanslar.html">Lisanslar ve kaynaklar · Licences</a></li>
-</ul>
-<p>İletişim · Contact: <a class="contact-email" href="#">iletisim@ornek.com</a></p>
-<p><a href="hesap-silme.html">Hesabını ve verilerini sil · Delete your account and data</a></p>
+<main>
+  <section class="hero">
+    <div>
+      <div class="mark"><img src="img/icon.png" alt="">ITINERARIUM</div>
+      <h1>Cebindeki seyahat <em>el kitabı</em></h1>
+      <p class="lead">78 şehirde hazır rotalar, sana göre gün gün plan, yerel cümle kılavuzu, harita, harcamalar. Arkadaşlarınla aynı planı birlikte düzenle.</p>
+      <a class="dl" href="https://github.com/lazypanic999/Itinerarium/releases/download/android-latest/Itinerarium.apk">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+        Android için indir
+      </a>
+      <p class="fine">Ücretsiz · Android 7 ve üstü · yaklaşık 8 MB</p>
+    </div>
+    <div class="phones" aria-hidden="true">
+      <img src="img/harita.jpg" alt="" width="540" height="960">
+      <img src="img/plan.jpg" alt="" width="540" height="960">
+      <img src="img/el-kitabi.jpg" alt="" width="540" height="960">
+    </div>
+  </section>
+
+  <h2>Nasıl kurulur?</h2>
+  <ol class="steps">
+    <li><span>Bu sayfayı telefonunda aç ve <strong>Android için indir</strong>'e dokun.</span></li>
+    <li><span>İndirme bitince bildirimden ya da İndirilenler klasöründen <strong>Itinerarium.apk</strong>'yı aç.</span></li>
+    <li><span>Telefon "bilinmeyen uygulamalar" için izin isterse, tarayıcına bu seferlik izin ver. Uygulama henüz Play Store'da değil, bu yüzden soruyor.</span></li>
+    <li><span><strong>Yükle</strong>'ye dokun. Önceki bir test sürümü yüklüyse ve kurulum hata verirse, onu kaldırıp tekrar dene.</span></li>
+  </ol>
+
+  <section class="together">
+    <h2>Birlikte planlamak için</h2>
+    <p>Sağ üstteki profil simgesinden Google ile giriş yap. Planın menüsünde <strong>Birlikte planla</strong>'ya dokunup davet kodunu gönder. Arkadaşın ana sayfadaki <strong>Koda katıl</strong>'a kodu yazınca ikiniz de aynı planı düzenlersiniz; değişiklikler anında karşıya geçer.</p>
+  </section>
+</main>
+<footer>
+  <ul>
+    <li><a href="gizlilik.html">Gizlilik ve KVKK</a></li>
+    <li><a href="privacy.html">Privacy</a></li>
+    <li><a href="kosullar.html">Kullanım koşulları</a></li>
+    <li><a href="terms.html">Terms</a></li>
+    <li><a href="hesap-silme.html">Hesap silme</a></li>
+    <li><a href="lisanslar.html">Lisanslar</a></li>
+  </ul>
+  <p>İletişim: <a class="contact-email" href="#">iletisim@ornek.com</a> · Itinerarium, Doğukan Sağlık</p>
+</footer>
 </body>
 </html>
