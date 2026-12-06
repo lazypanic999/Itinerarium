@@ -33,6 +33,11 @@ jobs:
         # npm install (not ci) so new Capacitor plugins resolve even when the lockfile lags behind.
         run: npm install --no-audit --no-fund
 
+      # These APKs are shared outside Google Play, where nothing can be bought, so Pro is open in them.
+      # The Play build (release.yml) does not set this.
+      - name: Mark as a test build
+        run: echo 'window.ITINERARIUM_TESTER_PRO = true;' >> www/runtime-config.js
+
       - name: Copy web assets into the Android project
         run: npx cap sync android
 

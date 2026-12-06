@@ -81,8 +81,8 @@ const I18N = {
       perks: { offline: ['Çevrimdışı gezi', ' Fotoğraflar, yerler, hava ve kur telefonuna iner'], trips: ['Sınırsız gezi', ' Ücretsizde aynı anda 2'], phrases: ['Tam dil rehberi', ' 31 dilde tüm ifadeler'], budget: ['Bütçe ve dışa aktarma', ' Günlük bütçe, CSV/Excel'], reminders: ['Hatırlatıcılar', ' Etkinlikten 30 dk önce bildirim'], card: ['Filigransız özet kartı', ' Hikâyende temiz görünsün'] },
       yearly: 'Yıllık', perYear: ' / yıl', lifetime: 'Ömür boyu', once: ' tek ödeme', trial: (d) => `${d} gün ücretsiz`,
       fine: 'Yıllık abonelik Google Play üzerinden faturalandırılır ve iptal etmezsen her yıl yenilenir. Deneme bitmeden iptal edersen ücret alınmaz. İstediğin zaman Google Play > Abonelikler bölümünden iptal edebilirsin.',
-      restore: 'Satın alımları geri yükle', manage: 'Aboneliği yönet', owned: 'Pro açık', welcome: 'Pro açıldı, iyi yolculuklar!',
-      restored: 'Pro geri yüklendi.', nothingToRestore: 'Bu Google hesabında Pro satın alımı bulunamadı.', unavailable: 'Mağaza şu an yanıt vermiyor, biraz sonra dene.', failed: 'Satın alma tamamlanamadı.',
+      restore: 'Satın alımları geri yükle', manage: 'Aboneliği yönet', owned: 'Pro açık', testerNote: 'Test sürümü: tüm Pro özellikleri bu sürümde ücretsiz.', welcome: 'Pro açıldı, iyi yolculuklar!',
+      restored: 'Pro geri yüklendi.', nothingToRestore: 'Bu Google hesabında Pro satın alımı bulunamadı.', unavailable: 'Mağaza şu an yanıt vermiyor, biraz sonra dene.', notOnPlay: 'Pro, uygulama Google Play\'de yayınlanınca satın alınabilecek.', failed: 'Satın alma tamamlanamadı.',
       appOnly: 'Satın alma Android uygulamasında yapılır.', webNote: 'Pro, Google Play\'deki Android uygulamasından alınır.', getApp: 'Google Play\'de aç', watermark: 'Itinerarium ile planlandı'
     },
     settings: { title: 'Ayarlar', contact: 'Bize yaz', deleteAll: 'Tüm verilerimi sil', deleteConfirm: 'Emin misin? Tekrar dokun', deleteInfo: 'Bu cihazdaki planların, notların, fotoğrafların ve harcamaların silinir; geri gelmez. Hesabındaki kopyalar için Profil > Hesabımı sil. Pro satın alımın Google hesabında kalır.' },
@@ -239,8 +239,8 @@ const I18N = {
       perks: { offline: ['Offline trips', ' Photos, places, weather and rates on your phone'], trips: ['Unlimited trips', ' Free: 2 at a time'], phrases: ['Full phrasebook', ' Every phrase in 31 languages'], budget: ['Budget and export', ' Daily budget, CSV/Excel'], reminders: ['Reminders', ' A nudge 30 min before each activity'], card: ['Clean summary card', ' No watermark on your story'] },
       yearly: 'Yearly', perYear: ' / year', lifetime: 'Lifetime', once: ' one-time', trial: (d) => `${d} days free`,
       fine: 'The yearly plan is billed through Google Play and renews every year unless you cancel. Cancel before the trial ends and you are not charged. Cancel any time in Google Play > Subscriptions.',
-      restore: 'Restore purchases', manage: 'Manage subscription', owned: 'Pro is on', welcome: 'Pro is on. Have a great trip!',
-      restored: 'Pro restored.', nothingToRestore: 'No Pro purchase found on this Google account.', unavailable: 'The store is not responding. Try again shortly.', failed: 'The purchase did not go through.',
+      restore: 'Restore purchases', manage: 'Manage subscription', owned: 'Pro is on', testerNote: 'Test build: every Pro feature is free in this version.', welcome: 'Pro is on. Have a great trip!',
+      restored: 'Pro restored.', nothingToRestore: 'No Pro purchase found on this Google account.', unavailable: 'The store is not responding. Try again shortly.', notOnPlay: 'Pro can be bought once the app is on Google Play.', failed: 'The purchase did not go through.',
       appOnly: 'Purchases are made in the Android app.', webNote: 'Pro is available in the Android app on Google Play.', getApp: 'Open in Google Play', watermark: 'Planned with Itinerarium'
     },
     settings: { title: 'Settings', contact: 'Contact us', deleteAll: 'Delete all my data', deleteConfirm: 'Sure? Tap again', deleteInfo: 'Your trips, notes, photos and spending on this device are deleted and cannot be restored. For the copies in your account use Profile > Delete my account. A Pro purchase stays with your Google account.' },

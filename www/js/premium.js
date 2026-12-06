@@ -27,6 +27,8 @@ const Premium = (() => {
   function isPro() {
     // Local development only: ?pro=1 on localhost previews Pro without a purchase.
     if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]pro=1/.test(location.search)) return true;
+    // Test builds shared outside Google Play cannot sell anything, so everything is open there.
+    if (window.ITINERARIUM_TESTER_PRO) return true;
     return !!state.active;
   }
   function onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
@@ -86,7 +88,11 @@ const Premium = (() => {
 
   async function buy(which, sheet) {
     const info = priceInfo(PRODUCTS[which]);
-    if (!info) { toast(t('pro').unavailable); return; }
+    if (!info) {
+      // No product at all means the app is not (yet) set up in Google Play; no offers means a network problem.
+      toast(store && store.get(PRODUCTS[which]) ? t('pro').unavailable : t('pro').notOnPlay);
+      return;
+    }
     sheet && sheet.classList.add('busy');
     try {
       const err = await info.offer.order();
@@ -119,7 +125,7 @@ const Premium = (() => {
         <div class="pro-crest">${icon('crown')}</div>
         <p class="pro-lead">${escapeHtml(reason && P.because[reason] ? P.because[reason] : P.lead)}</p>
         <ul class="pro-perks">${order.map((k, i) => `<li class="${i === 0 && reason ? 'hl' : ''}">${icon('check', 'small')}<span><strong>${escapeHtml(P.perks[k][0])}</strong>${escapeHtml(P.perks[k][1])}</span></li>`).join('')}</ul>
-        ${isPro() ? `<p class="pro-owned">${icon('crown', 'small')} ${escapeHtml(P.owned)}</p>
+        ${isPro() ? `<p class="pro-owned">${icon('crown', 'small')} ${escapeHtml(window.ITINERARIUM_TESTER_PRO ? P.testerNote : P.owned)}</p>
           ${state.product === PRODUCTS.yearly ? `<button class="btn block" id="proManage">${P.manage}</button>` : ''}`
         : isNative() ? `
           <div class="pro-plans">
