@@ -563,13 +563,10 @@ select option { background: var(--sheet); color: var(--marble); }
 .gallery-dots span.on { background: var(--gold); transform: scale(1.3); }
 
 /* ---------- scene around drawings ---------- */
-.scene { position: relative; }
-.scene-sky { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: auto; overflow: visible; pointer-events: none; }
-.scene.coastal .scene-art { padding-bottom: 16%; }
-.scene-art svg { position: relative; }
+.scene svg { width: 100%; height: auto; display: block; overflow: visible; }
 .sc-sun circle { fill: color-mix(in srgb, var(--gold) 30%, transparent); stroke: var(--gold); stroke-width: 1; }
 .sc-sun path { stroke: var(--gold); stroke-width: 1.2; stroke-linecap: round; }
-.sc-sun { transform-box: fill-box; transform-origin: center; animation: spin 60s linear infinite; }
+.sc-sun { animation: spin 60s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .sc-moon circle { fill: var(--gold); opacity: .8; }
 .sc-moon .sc-cut { fill: var(--bg); opacity: 1; }
@@ -578,14 +575,11 @@ select option { background: var(--sheet); color: var(--marble); }
 .sc-cloud path { fill: color-mix(in srgb, var(--marble) 6%, transparent); stroke: var(--marble-dim); stroke-width: 1; opacity: .8; }
 .sc-cloud.c1 { animation: drift 38s ease-in-out infinite alternate; }
 .sc-cloud.c2 { animation: drift 46s ease-in-out infinite alternate-reverse; }
-@keyframes drift { to { transform: translateX(70px); } }
+@keyframes drift { to { transform: translateX(var(--dx, 0px)); } }
 .sc-birds path { fill: none; stroke: var(--marble-dim); stroke-width: 1.3; stroke-linecap: round; }
 .sc-birds { animation: glide 22s ease-in-out infinite alternate; }
-@keyframes glide { 50% { transform: translate(60px, -6px); } to { transform: translate(140px, 2px); } }
-.sc-waves path { fill: none; stroke: var(--gold); stroke-width: 1; opacity: .45; }
-.sc-waves path:first-child { animation: wave 6s ease-in-out infinite alternate; }
-.sc-waves path:last-child { animation: wave 7s ease-in-out infinite alternate-reverse; opacity: .3; }
-@keyframes wave { to { transform: translateX(-30px); } }
+@keyframes glide { 50% { transform: translate(calc(var(--dx, 0px) * .45), -4px); } to { transform: translateX(var(--dx, 0px)); } }
+@media (prefers-reduced-motion: reduce) { .sc-sun, .sc-cloud, .sc-birds, .sc-stars circle { animation: none; } }
 .sheet-art .scene { margin: 0 6px; }
 
 /* ---------- hints, up next, swipe ---------- */

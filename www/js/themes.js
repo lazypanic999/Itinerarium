@@ -142,22 +142,28 @@ function cityArt(place) {
   return (place && place.id && CITY_ART[place.id]) || '';
 }
 
-/* Sky and water around a city drawing: sun or moon, drifting clouds, a few birds, waves for coastal cities.
-   Only transform and opacity are animated, so it costs almost nothing to run. */
+/* Sky above a city drawing: sun or moon, two drifting clouds, a few birds (stars at night). They share
+   the drawing's frame, and tools/city_sky.py places them in the clear space above each skyline, so they
+   never cross a building, even at the end of their drift. Only transform and opacity are animated. */
 function cityScene(place) {
   const art = cityArt(place);
+  const sky = (place && place.id && typeof CITY_SKY !== 'undefined' && CITY_SKY[place.id]) || null;
   const dark = document.documentElement.dataset.theme !== 'light';
-  const coastal = place && place.id && EXTRAS[place.id] && EXTRAS[place.id][2];
-  const sky = dark
-    ? `<g class="sc-moon"><circle cx="520" cy="22" r="11"/><circle cx="526" cy="18" r="10" class="sc-cut"/></g>
-       <g class="sc-stars">${[[70, 14], [130, 30], [210, 10], [300, 24], [395, 12], [460, 34], [570, 44]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="1.1" style="--d:${(i * 0.7).toFixed(1)}s"/>`).join('')}</g>`
-    : `<g class="sc-sun"><circle cx="515" cy="24" r="12"/>${Array.from({ length: 8 }, (_, i) => { const a = i * Math.PI / 4; return `<path d="M${(515 + 17 * Math.cos(a)).toFixed(1)} ${(24 + 17 * Math.sin(a)).toFixed(1)} L${(515 + 22 * Math.cos(a)).toFixed(1)} ${(24 + 22 * Math.sin(a)).toFixed(1)}"/>`; }).join('')}</g>`;
-  const clouds = `<g class="sc-cloud c1"><path d="M60 30 q6-10 16-6 q6-8 15 0 q9 0 8 8 h-41 q-4-2 2-2z"/></g>
-    <g class="sc-cloud c2"><path d="M330 20 q5-8 13-5 q5-6 12 0 q7 0 6 6 h-33 q-3-1 2-1z"/></g>`;
-  const birds = `<g class="sc-birds"><path d="M150 40 q4-4 8 0 q4-4 8 0"/><path d="M168 34 q3-3 6 0 q3-3 6 0"/><path d="M140 30 q3-3 6 0 q3-3 6 0"/></g>`;
-  const waves = coastal ? `<g class="sc-waves"><path d="M40 96 q15-5 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0"/><path d="M70 104 q15-5 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0"/></g>` : '';
-  return `<div class="scene${coastal ? ' coastal' : ''}">
-    <svg class="scene-sky" viewBox="0 0 600 ${coastal ? 110 : 90}" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${sky}${clouds}${birds}${waves}</svg>
-    <div class="scene-art">${art}</div>
-  </div>`;
+  const inner = art.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
+  let layer = '';
+  if (sky) {
+    const [sx, sy] = sky.sun;
+    const rays = Array.from({ length: 8 }, (_, i) => {
+      const a = i * Math.PI / 4;
+      return `<path d="M${(15 * Math.cos(a)).toFixed(1)} ${(15 * Math.sin(a)).toFixed(1)} L${(21 * Math.cos(a)).toFixed(1)} ${(21 * Math.sin(a)).toFixed(1)}"/>`;
+    }).join('');
+    const body = dark
+      ? `<g class="sc-moon"><circle r="11"/><circle cx="6" cy="-4" r="10" class="sc-cut"/></g>`
+      : `<g class="sc-sun"><circle r="11"/>${rays}</g>`;
+    const stars = dark ? `<g class="sc-stars">${sky.stars.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="1.1" style="--d:${(i * 0.7).toFixed(1)}s"/>`).join('')}</g>` : '';
+    const clouds = sky.clouds.map(([x, y, dx], i) => `<g transform="translate(${x} ${y})"><g class="sc-cloud c${i + 1}" style="--dx:${dx}px"><path d="M6 0Q0 0 2-5Q4-9 10-8Q14-14 22-11Q30-15 35-8Q44-8 45-3Q46 0 40 0Z"/></g></g>`).join('');
+    const birds = sky.birds ? `<g transform="translate(${sky.birds[0]} ${sky.birds[1]})"><g class="sc-birds" style="--dx:${sky.birds[2]}px"><path d="M0-4q4-4 8 0q4-4 8 0"/><path d="M18-9q3-3 6 0q3-3 6 0"/><path d="M27-2q3-3 6 0q3-3 6 0"/></g></g>` : '';
+    layer = `${stars}<g transform="translate(${sx} ${sy})">${body}</g>${clouds}${birds}`;
+  }
+  return `<div class="scene"><svg viewBox="0 -36 600 126" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${layer}${inner}</svg></div>`;
 }

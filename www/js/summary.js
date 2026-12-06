@@ -18,7 +18,7 @@ const Summary = (() => {
   async function artImage(place, color) {
     const svg = cityArt(place);
     if (!svg) return null;
-    const baked = svg.replace(/var\(--gold\)/g, color).replace('<svg ', '<svg width="1200" height="180" ');
+    const baked = svg.replace(/var\(--gold\)/g, color).replace('<svg ', '<svg width="1200" height="212" ');
     return loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(baked));
   }
 
@@ -61,7 +61,7 @@ const Summary = (() => {
     ctx.fillText(cityName(trip.place), W / 2, 380);
 
     const art = await artImage(trip.place, gold);
-    if (art) ctx.drawImage(art, -60, 400, 1200, 180);
+    if (art) ctx.drawImage(art, -60, 368, 1200, 212);
 
     const start = trip.days[0].date, end = trip.days[trip.days.length - 1].date;
     ctx.fillStyle = dim;
