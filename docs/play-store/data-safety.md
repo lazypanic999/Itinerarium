@@ -8,7 +8,7 @@ Play Console > Politika > Uygulama içeriği > Veri güvenliği. Cevaplar, iste�
 |---|---|
 | Uygulamanız gerekli kullanıcı veri türlerinden herhangi birini topluyor veya paylaşıyor mu? | **Evet** |
 | Toplanan tüm kullanıcı verileri aktarım sırasında şifreleniyor mu? | **Evet** (HTTPS) |
-| Kullanıcıların verilerinin silinmesini istemesi için bir yol sunuyor musunuz? | **Evet**: uygulama içinde Profil > Hesabımı sil; web: https://lazypanic999.github.io/Itinerarium/hesap-silme.html |
+| Kullanıcıların verilerinin silinmesini istemesi için bir yol sunuyor musunuz? | **Evet**: uygulama içinde Profil > Hesabımı sil; web: https://dogukansaglik.com/Itinerarium/hesap-silme.html |
 
 ### Beyan edilecek veri türleri
 
@@ -33,7 +33,7 @@ Notlar:
 
 | Form | Cevap |
 |---|---|
-| Gizlilik politikası | https://lazypanic999.github.io/Itinerarium/gizlilik.html |
+| Gizlilik politikası | https://dogukansaglik.com/Itinerarium/gizlilik.html |
 | Uygulama erişimi | Tüm işlevler girişsiz kullanılabilir; yalnızca ortak plan için Google ile giriş gerekir (inceleme ekibi kendi Google hesabıyla girebilir, ayrı test hesabı gerekmez). Pro özellikleri için inceleme ekibine not: "Pro features are behind a Google Play subscription; license testers can buy without being charged." |
 | Reklamlar | Uygulamada reklam yok |
 | İçerik derecelendirmesi | Anket: kategori "Referans, Haberler veya Eğitim" ya da "Yardımcı Program"; şiddet/cinsellik/kumar yok; kullanıcılar içerik paylaşabilir mi sorusuna **Evet** (yalnızca davet kodu verdikleri kişilerle ortak plan; sohbet ya da herkese açık içerik yok); konum paylaşımı yok. Beklenen sonuç: 3+ / Herkes |

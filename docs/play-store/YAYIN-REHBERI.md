@@ -17,7 +17,7 @@ Kodda yapılması gerekenler hazır. Bu liste, yalnızca senin hesabınla yapıl
 
 - [ ] GitHub > Itinerarium > Settings > Pages > Source: **GitHub Actions** seç.
 - [ ] Actions sekmesinde "Legal pages" iş akışını bir kez çalıştır (Run workflow).
-- [ ] https://lazypanic999.github.io/Itinerarium/gizlilik.html açılıyor mu kontrol et. Play Console bu linki isteyecek.
+- [ ] https://dogukansaglik.com/Itinerarium/gizlilik.html açılıyor mu kontrol et. Play Console bu linki isteyecek.
 
 ## 3. Yükleme anahtarı ve imzalı paket
 

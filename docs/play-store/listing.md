@@ -89,7 +89,7 @@ Descriptions come from Wikipedia, photos from Wikimedia Commons, map data from O
 - **Kategori:** Seyahat ve Yerel
 - **Etiketler:** Seyahat planlayıcı, Seyahat rehberi
 - **İletişim e-postası:** `www/legal/contact.js` içindeki adres
-- **Web sitesi:** https://lazypanic999.github.io/Itinerarium/
-- **Gizlilik politikası URL'si:** https://lazypanic999.github.io/Itinerarium/gizlilik.html (İngilizcesi: `/privacy.html`)
+- **Web sitesi:** https://dogukansaglik.com/Itinerarium/
+- **Gizlilik politikası URL'si:** https://dogukansaglik.com/Itinerarium/gizlilik.html (İngilizcesi: `/privacy.html`)
 - **Grafikler:** `icon-512.png`, `feature-graphic-1024x500.png`, `screenshots/` (1080x1920, en az 2, en çok 8)
 - **Tanıtım videosu (isteğe bağlı):** `docs/itinerarium-promo.mp4` dosyasını YouTube'a "Liste dışı" yükleyip linkini ekle.
