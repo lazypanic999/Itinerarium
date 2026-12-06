@@ -38,7 +38,10 @@ const Sheet = (() => {
         <div class="sheet-body">${body || ''}</div>
       </section>`;
     document.body.classList.add('sheet-open');
-    root.querySelectorAll('[data-close]').forEach((el) => el.addEventListener('click', close));
+    // A tap that opened the sheet is followed by the browser's own click at the same spot; it must not land
+    // on the new backdrop and close the sheet straight away.
+    const openedAt = performance.now();
+    root.querySelectorAll('[data-close]').forEach((el) => el.addEventListener('click', () => { if (performance.now() - openedAt > 400) close(); }));
     const sheetBody = root.querySelector('.sheet-body');
     if (render) render(sheetBody);
     const first = root.querySelector('input, select, textarea, button:not([data-close])');

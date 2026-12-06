@@ -122,8 +122,8 @@ const Profile = (() => {
           ${u ? `
             <p>${icon('cloud', 'small')}<span>${escapeHtml(A.signedInAs(u.email || displayName()))}</span></p>
             <button class="btn" id="pfSignOut">${icon('logout')}<span>${A.signOut}</span></button>` : `
-            <p>${escapeHtml(Auth.configured() ? A.signInWhy : A.guest)}</p>
-            ${Auth.configured() ? `<button class="btn google" id="pfSignIn"><span class="g-mark" aria-hidden="true">G</span><span>${A.signIn}</span></button>` : ''}`}
+            <p>${escapeHtml(A.signInWhy)}</p>
+            <button class="btn google" id="pfSignIn"><span class="g-mark" aria-hidden="true">G</span><span>${A.signIn}</span></button>`}
         </div>
       </section>
 

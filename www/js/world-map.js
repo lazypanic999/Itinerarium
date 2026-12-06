@@ -216,7 +216,7 @@ function createWorldMap(container, options) {
     const prev = pointers.get(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 1) {
-      if (downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6) moved = true;
+      if (downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 12) moved = true;
       if (!moved) return;
       const rect = svg.getBoundingClientRect();
       view.x -= (e.clientX - prev.x) / rect.width * view.w;
@@ -239,6 +239,8 @@ function createWorldMap(container, options) {
     if (pointers.size === 0) downAt = null;
   };
   svg.addEventListener('pointerup', end);
+  // The map handles taps itself, so the browser's follow-up click is not needed (it would hit whatever opened).
+  svg.addEventListener('touchend', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
   svg.addEventListener('pointercancel', (e) => { pointers.delete(e.pointerId); downAt = null; pinchStart = null; });
 
   let lastTap = 0;
@@ -247,8 +249,10 @@ function createWorldMap(container, options) {
     if (now - lastTap < 300) { zoomAt(2.2, e.clientX, e.clientY); lastTap = 0; return; }
     lastTap = now;
     // Dots are small; pick the nearest one within a finger's reach.
+    // On a country a dot needs a nearly direct hit, so tapping a country opens the country; over sea the reach is wider.
+    const land = target && target.closest && target.closest('[data-iso]');
     const rect = svg.getBoundingClientRect();
-    const reach = 22 / rect.width * view.w;
+    const reach = (land ? 11 : 22) / rect.width * view.w;
     const [mx, my] = clientToMap(e.clientX, e.clientY);
     let best = null, bestD = Infinity;
     for (const d of dots) {
@@ -257,7 +261,6 @@ function createWorldMap(container, options) {
       if (dist < reach && dist < bestD) { best = d; bestD = dist; }
     }
     if (best) { options.onDot && options.onDot(best.id); return; }
-    const land = target && target.closest && target.closest('[data-iso]');
     if (land) options.onCountry && options.onCountry(land.dataset.iso, land.dataset.name);
   }
 

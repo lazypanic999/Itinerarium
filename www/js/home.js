@@ -113,7 +113,7 @@ const Home = (() => {
           ${hintOnce('home') ? `<p class="hint" id="homeHint">${icon('info', 'small')}<span>${t('hintHome')}</span><button class="icon-btn tiny-x" aria-label="${t('close')}">${icon('close', 'small')}</button></p>` : ''}
           <p class="stats">${trips.length ? escapeHtml(t('stats')(trips.length, countries)) : escapeHtml(t('statsNone'))}</p>
           ${trips.length ? `<h2 class="section-title">${t('yourTrips')}</h2><ul class="trip-list">${trips.map(tripRow).join('')}</ul>` : ''}
-          ${Auth.configured() ? `<button class="chip join-chip" id="joinBtn">${icon('users', 'small')}<span>${t('share').join}</span></button>` : ''}
+          <button class="chip join-chip" id="joinBtn">${icon('users', 'small')}<span>${t('share').join}</span></button>
           <h2 class="section-title">${t('readyRoutes')}</h2>
           <div class="region-tabs" role="toolbar">
             ${Object.entries(t('regions')).map(([k, v]) => `<button class="chip" data-region="${k}" aria-pressed="${k === region}">${escapeHtml(v)}</button>`).join('')}
