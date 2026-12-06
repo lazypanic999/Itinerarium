@@ -20,6 +20,14 @@ android {
     // Upload key for Google Play. The keystore and passwords come from environment variables (GitHub secrets
     // in CI) and are never committed. Without them, release builds are simply unsigned.
     signingConfigs {
+        // A fixed, shared debug key (standard public passwords, not a secret) so every test APK has the same
+        // SHA-1, which the Android OAuth client for Google sign-in is registered with.
+        debug {
+            storeFile file('debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
         release {
             def ks = System.getenv("ANDROID_KEYSTORE_PATH")
             if (ks && file(ks).exists()) {

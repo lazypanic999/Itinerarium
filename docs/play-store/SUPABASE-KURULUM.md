@@ -1,5 +1,21 @@
 # Hesaplar ve ortak planlar: Supabase kurulumu
 
+## Durum (6 Aralık 2026): kuruldu
+
+| Ne | Değer |
+|---|---|
+| Supabase organizasyonu / projesi | Itinerarium / `itinerarium`, ref `ffepowihapszxuwthrrn`, bölge eu-central-1 (Frankfurt), ücretsiz plan |
+| Veritabanı | `001_accounts_and_shared_trips.sql` çalıştırıldı; 5 tablo, satır düzeyi güvenlik açık, realtime ve `avatars` kovası hazır |
+| Google Cloud projesi | `itinerarium-516916`, Google Auth Platform: External, **In production** |
+| Web istemcisi | `681342114993-i57dm29uk1bp6rr4folh52s7u3mpj283.apps.googleusercontent.com` (yönlendirme: `https://ffepowihapszxuwthrrn.supabase.co/auth/v1/callback`) |
+| Android istemcisi (test/debug) | `681342114993-3had4cfhrft9qqcvlv3fgjou0t4c8t78.apps.googleusercontent.com`, SHA-1 `EB:C6:8C:7C:C9:08:26:29:E9:13:9E:B1:77:E7:74:BB:93:23:20:56` (`android/app/debug.keystore`) |
+| Supabase > Google | Açık; Client IDs = Web + Android |
+
+Kalanlar:
+1. **Web istemcisinin gizli anahtarı:** Yalnızca web sürümünde (tarayıcıda) Google girişi için gerekli; Android onsuz çalışır. Google Cloud > Google Auth Platform > Clients > "Itinerarium web (Supabase)" içinden kopyalayıp Supabase > Authentication > Sign In / Providers > Google > Client Secret alanına yapıştır.
+2. **Play sürümü için Android istemcileri:** Yükleme anahtarını (`scripts/make-upload-key.ps1`) oluşturduğunda ve Play Console'da uygulamayı açtığında, yükleme anahtarının ve Play Uygulama İmzalama anahtarının SHA-1'leri için aynı paket adıyla iki Android istemcisi daha ekle, kimliklerini Supabase'deki Client IDs listesine virgülle ekle.
+3. Veritabanı parolası rastgele oluşturuldu ve hiçbir yere yazılmadı; uygulamanın ihtiyacı yok. Gerekirse Supabase > Project Settings > Database > Reset password.
+
 Uygulama `www/runtime-config.js` içindeki üç değer boşken hesapsız (misafir modu) çalışır; profil sayfası yine açılır, rozetler cihazda tutulur. Aşağıdakileri bir kez yapınca Google ile giriş, yedekleme ve ortak planlar açılır.
 
 ## 1. Supabase projesi

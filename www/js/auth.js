@@ -66,7 +66,7 @@ const Auth = (() => {
       if (social) {
         await social.initialize({ google: { webClientId: config().google } });
         const rawNonce = randomHex(24);
-        const res = await social.login({ provider: 'google', options: { scopes: ['email', 'profile'], nonce: await sha256hex(rawNonce) } });
+        const res = await social.login({ provider: 'google', options: { nonce: await sha256hex(rawNonce) } });
         const token = res && res.result && res.result.idToken;
         if (!token) throw new Error('no id token');
         const { error } = await client.auth.signInWithIdToken({ provider: 'google', token, nonce: rawNonce });
