@@ -51,7 +51,11 @@ jobs:
         run: |
           P="psql -v ON_ERROR_STOP=1 -q"
           $P -f supabase/tests/stub_supabase.sql
-          $P -f supabase/migrations/001_accounts_and_shared_trips.sql
-          $P -f supabase/migrations/001_accounts_and_shared_trips.sql
+          for m in supabase/migrations/*.sql; do $P -f "$m"; $P -f "$m"; done
           $P -f supabase/tests/policies_test.sql | tee out.txt
           grep -q 'ALL POLICY TESTS PASSED' out.txt
+          $P -c 'drop schema public cascade' -c 'create schema public' -c 'drop schema auth cascade'
+          $P -f supabase/tests/stub_supabase.sql
+          for m in supabase/migrations/*.sql; do $P -f "$m"; done
+          $P -f supabase/tests/team_test.sql | tee out2.txt
+          grep -q 'ALL TEAM TESTS PASSED' out2.txt
