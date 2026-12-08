@@ -65,7 +65,23 @@ create policy events_read on public.trip_events for select to authenticated usin
 
 create or replace function public.log_event(t uuid, k text, r text, i jsonb, who uuid)
 returns void language plpgsql security definer set search_path = public as $$
+declare
+  last record;
 begin
+  -- Nothing to tell while nobody else is on the trip (a trip being uploaded, planning alone).
+  if k not in ('member_joined', 'member_left') and (select count(*) from public.trip_members where trip_id = t) < 2 then
+    return;
+  end if;
+  -- Many activities added or removed in a row (a new day filled, a plan regenerated) become one counted event.
+  if k in ('item_added', 'item_removed') then
+    select id, info into last from public.trip_events
+      where trip_id = t and actor is not distinct from who and kind = k and created_at > now() - interval '2 minutes'
+      order by id desc limit 1;
+    if found then
+      update public.trip_events set info = info || jsonb_build_object('count', coalesce((info ->> 'count')::int, 1) + 1) where id = last.id;
+      return;
+    end if;
+  end if;
   -- The same person changing the same thing again within five minutes is one event, not many.
   if k in ('item_changed', 'avail_set') and exists (
     select 1 from public.trip_events where trip_id = t and actor is not distinct from who and kind = k and ref is not distinct from r and created_at > now() - interval '5 minutes'

@@ -41,6 +41,12 @@ do $$ begin
   update public.trip_entries set data = data || '{"closed":true,"winnerTitle":"Trastevere"}' where id = 'poll-0001';
 end $$;
 
+-- two activities added in a row by the same person become one counted event
+insert into public.trip_items (trip_id, id, day, data) values ('bbbbbbbb-0000-0000-0000-000000000001', 'act-0002', '2026-12-28', '{"title":"Vatikan"}'), ('bbbbbbbb-0000-0000-0000-000000000001', 'act-0003', '2026-12-28', '{"title":"Pantheon"}');
+do $$ begin
+  assert (select count(*) from public.trip_events where kind = 'item_added') = 1, 'bulk adds collapse';
+  assert (select (info ->> 'count')::int from public.trip_events where kind = 'item_added') = 2, 'count kept';
+end $$;
 select set_config('request.jwt.claim.sub', '33333333-3333-3333-3333-333333333333', false);
 do $$ begin
   assert (select count(*) from public.trip_entries) = 0, 'stranger sees no entries';
@@ -53,7 +59,7 @@ declare k text;
 begin
   select string_agg(kind, ',' order by id) into k from public.trip_events;
   raise notice 'events: %', k;
-  assert k = 'item_added,expense_added,poll_created,member_joined,comment_added,task_added,task_done,item_done,item_changed,poll_closed', 'event log: ' || k;
+  assert k = 'member_joined,comment_added,task_added,task_done,item_done,item_changed,poll_closed,item_added', 'event log: ' || k;
   assert (select info ->> 'title' from public.trip_events where kind = 'comment_added') = 'Kolezyum', 'comment event names the activity';
   -- push tokens are private
   insert into public.push_tokens (token, user_id) values (repeat('t', 40), auth.uid());
