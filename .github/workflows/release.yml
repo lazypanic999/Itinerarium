@@ -52,6 +52,9 @@ jobs:
       - name: Check the web app
         run: npm run check && npm test
 
+      - name: Switch on notifications when Firebase is configured
+        run: if [ -f android/app/google-services.json ]; then echo 'window.ITINERARIUM_PUSH = true;' >> www/runtime-config.js; fi
+
       - name: Copy web assets into the Android project
         run: npx cap sync android
 

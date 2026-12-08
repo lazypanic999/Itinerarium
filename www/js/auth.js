@@ -85,6 +85,7 @@ const Auth = (() => {
 
   async function signOut() {
     if (!client) return;
+    if (typeof Push !== 'undefined') await Push.forget().catch(() => null);
     try {
       const social = Native.isApp() && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SocialLogin;
       if (social) await social.logout({ provider: 'google' }).catch(() => null);

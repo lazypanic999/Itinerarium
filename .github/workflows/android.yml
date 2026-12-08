@@ -36,7 +36,10 @@ jobs:
       # These APKs are shared outside Google Play, where nothing can be bought, so Pro is open in them.
       # The Play build (release.yml) does not set this.
       - name: Mark as a test build
-        run: echo 'window.ITINERARIUM_TESTER_PRO = true;' >> www/runtime-config.js
+        run: |
+          echo 'window.ITINERARIUM_TESTER_PRO = true;' >> www/runtime-config.js
+          # Notifications need Firebase; without google-services.json the push plugin would crash on register.
+          if [ -f android/app/google-services.json ]; then echo 'window.ITINERARIUM_PUSH = true;' >> www/runtime-config.js; fi
 
       - name: Copy web assets into the Android project
         run: npx cap sync android

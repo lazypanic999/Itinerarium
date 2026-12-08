@@ -19,6 +19,8 @@ const Expenses = (() => {
     const byDay = trip.days.map((d) => list.filter((x) => x.date === d.date).reduce((s, x) => s + (x.home || 0), 0));
     const byCat = CATS.map((c) => [c, list.filter((x) => x.cat === c).reduce((s, x) => s + (x.home || 0), 0)]).filter(([, v]) => v > 0);
     const maxDay = Math.max(budget, ...byDay, 1);
+    const shared = Sync.isShared(trip);
+    const D = t('team');
     el.innerHTML = `
       <section class="panel">
         <div class="panel-head"><h2>${E.title}</h2><button class="btn small primary" id="addExp">${icon('plus')}<span>${E.add}</span></button></div>
@@ -33,9 +35,10 @@ const Expenses = (() => {
             <span class="exp-bar"><span style="transform:scaleX(${(v / maxDay).toFixed(3)})"></span>${budget ? `<i style="left:${(budget / maxDay * 100).toFixed(1)}%"></i>` : ''}</span>
             <span class="exp-v">${v ? fmt(v, HOME) : ''}</span></li>`;
         }).join('')}</ol>
+        ${shared ? `<div class="exp-settle"><h3 class="pf-label">${D.settle}</h3>${Team.settleHtml(trip).replace(`href="#/trip/${trip.id}/info"`, `href="#/trip/${trip.id}/team"`).replace(D.toExpenses, D.open)}</div>` : ''}
         ${byCat.length ? `<div class="exp-cats">${byCat.map(([c, v]) => `<span class="exp-cat"><b>${escapeHtml(E.cats[c])}</b>${Math.round(v / total * 100)}%</span>`).join('')}</div>` : ''}
         ${list.length ? `<ul class="exp-list">${[...list].reverse().slice(0, 30).map((x) => `
-          <li><span class="exp-what"><strong>${escapeHtml(x.note || E.cats[x.cat])}</strong><small>${escapeHtml(E.cats[x.cat])}, ${escapeHtml(fmtDay(x.date))}</small></span>
+          <li><span class="exp-what"><strong>${escapeHtml(x.note || E.cats[x.cat])}</strong><small>${escapeHtml(E.cats[x.cat])}, ${escapeHtml(fmtDay(x.date))}${shared && (x.payer || x.by) ? `, ${escapeHtml(D.paidByName(Team.nameOf(trip, x.payer || x.by)))}` : ''}</small></span>
           <span class="exp-amt">${escapeHtml(x.amount.toLocaleString(locale()))} ${escapeHtml(x.cur)}${x.cur !== HOME && x.home ? `<small>${fmt(x.home, HOME)}</small>` : ''}</span>
           <button class="icon-btn tiny-x" data-del-exp="${x.id}" aria-label="${t('delete')}">${icon('close', 'small')}</button></li>`).join('')}</ul>` : `<p class="empty">${E.empty}</p>`}
         ${list.length ? `<button class="btn small" id="expCsv">${icon('download')}<span>${E.csv}</span>${Premium.isPro() ? '' : '<span class="pro-chip">PRO</span>'}</button>` : ''}
@@ -64,6 +67,10 @@ const Expenses = (() => {
             <label class="field"><span>${E.currency}</span><select name="cur">${[...new Set([local, HOME, 'EUR', 'USD'])].map((c) => `<option>${c}</option>`).join('')}</select></label>
           </div>
           <fieldset class="field"><legend>${t('category')}</legend><div class="seg">${CATS.map((c, i) => `<label class="seg-opt"><input type="radio" name="cat" value="${c}" ${i === 0 ? 'checked' : ''}><span>${escapeHtml(E.cats[c])}</span></label>`).join('')}</div></fieldset>
+          ${shared ? `<div class="row">
+            <label class="field grow"><span>${D.paidBy}</span><select name="payer">${Team.members(trip).map((m) => `<option value="${m.id}" ${m.id === Team.me() ? 'selected' : ''}>${escapeHtml(m.id === Team.me() ? D.you : m.name)}</option>`).join('')}</select></label>
+          </div>
+          <fieldset class="field"><legend>${D.splitWith}</legend><div class="seg">${Team.members(trip).map((m) => `<label class="seg-opt"><input type="checkbox" name="split" value="${m.id}" checked><span>${escapeHtml(m.id === Team.me() ? D.you : m.name)}</span></label>`).join('')}</div></fieldset>` : ''}
           <div class="row">
             <label class="field grow"><span>${t('note')}</span><input name="note" placeholder="${escapeHtml(E.notePh)}"></label>
             <label class="field"><span>${t('date')}</span><input type="date" name="date" value="${(today || trip.days[0]).date}"></label>
@@ -78,6 +85,11 @@ const Expenses = (() => {
             if (!(amount > 0)) return;
             const cur = f.get('cur');
             const item = { id: uid(), amount, cur, cat: f.get('cat'), note: String(f.get('note')).trim(), date: f.get('date'), home: await toHome(amount, cur) };
+            if (shared) {
+              item.payer = f.get('payer') || Team.me();
+              const split = f.getAll('split');
+              if (split.length && split.length < Team.members(trip).length) item.split = split;
+            }
             trip.expenses.push(item);
             Store.touch(trip);
             Sheet.close();

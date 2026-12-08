@@ -2,6 +2,7 @@
 const Trip = (() => {
   let trip = null;
   let tab = 'plan';
+  let myDay = false; // shared trips: hide activities I am skipping
   let activeDay = 0;
   const TABS = ['plan', 'explore', 'map', 'info', 'memories'];
   const TAB_ICONS = { plan: 'plan', explore: 'compass', map: 'map', info: 'book', memories: 'memories' };
@@ -58,7 +59,7 @@ const Trip = (() => {
     app.querySelector('#editDates').addEventListener('click', openDates);
     app.querySelector('#tripMenu').addEventListener('click', openMenu);
     const ms = app.querySelector('#membersStrip');
-    if (ms) ms.addEventListener('click', () => Sync.share(trip));
+    if (ms) ms.addEventListener('click', () => Router.go(`trip/${trip.id}/team`));
     Sync.viewing(trip);
 
     if (isNewTrip) {
@@ -95,7 +96,10 @@ const Trip = (() => {
 
   function renderPlan(body) {
     const day = trip.days[activeDay];
-    const acts = [...day.activities].sort((a, b) => a.time.localeCompare(b.time));
+    const isShared = Sync.isShared(trip);
+    const acts = [...day.activities].sort((a, b) => a.time.localeCompare(b.time))
+      .filter((a) => !(isShared && myDay) || Team.isGoing(trip, a.id, Team.me()));
+    const dayPolls = isShared ? Team.pollsForDay(trip, day.date) : [];
     // On a trip day, the first unfinished activity still ahead of the clock is "up next".
     let nextId = null;
     if (day.date === todayStr()) {
@@ -110,6 +114,8 @@ const Trip = (() => {
         <h2>${escapeHtml(t('dayN')(toRoman(activeDay + 1)))}</h2>
         <span>${escapeHtml(fmtDay(day.date, { weekday: 'long', day: 'numeric', month: 'long' }))}</span>
       </div>
+      ${isShared ? `<div class="team-bar"><a class="chip" href="#/trip/${trip.id}/team">${icon('users', 'small')}<span>${t('team').open}</span></a><button class="chip" id="myDay" aria-pressed="${myDay}" title="${escapeHtml(t('team').myDayHint)}">${icon('user', 'small')}<span>${t('team').myDay}</span></button><button class="chip" id="dayPoll">${icon('speech', 'small')}<span>${t('team').pollOnDay}</span></button></div>` : ''}
+      ${dayPolls.map((p) => Team.pollCard(trip, p)).join('')}
       ${hintOnce('plan') ? `<p class="hint" id="planHint">${icon('info', 'small')}<span>${t('hintPlan')}</span><button class="icon-btn tiny-x" aria-label="${t('close')}">${icon('close', 'small')}</button></p>` : ''}
       ${acts.length ? `<ol class="timeline">${acts.map((a, i) => activityItem(a, i, nextId)).join('')}</ol>` : `<p class="empty">${t('emptyDay')}</p>`}
       <div class="plan-actions">
@@ -120,6 +126,11 @@ const Trip = (() => {
         <button class="btn" id="aiFill" hidden>${icon('spark')}<span>${t('fillWithAI')}</span></button>
       </div>`;
     bindDayStrip(body, () => renderPlan(body));
+    if (isShared) {
+      body.querySelector('#myDay').addEventListener('click', () => { myDay = !myDay; renderPlan(body); });
+      body.querySelector('#dayPoll').addEventListener('click', () => Team.openNewPoll(trip, day.date, () => renderPlan(body)));
+      Team.bindPolls(body, trip, () => renderPlan(body));
+    }
     const hint = body.querySelector('#planHint');
     if (hint) hint.querySelector('button').addEventListener('click', () => { hint.remove(); hintDone('plan'); });
     bindSwipe(body.querySelector('.timeline') || body.querySelector('.empty'), (dir) => {
@@ -179,7 +190,7 @@ const Trip = (() => {
           <span class="act-title">${escapeHtml(a.title)}</span>
           <span class="act-meta">${icon(cat, 'small')}<span>${escapeHtml(t('cats')[cat])}${a.place ? ', ' + escapeHtml(a.place) : ''}</span>${a.tier ? `<span class="tier t${a.tier}">${'€'.repeat(a.tier)}</span>` : ''}</span>
           ${a.note ? `<span class="act-note">${escapeHtml(a.note)}</span>` : ''}
-          ${Sync.byline(trip, a)}
+          ${Sync.byline(trip, a)}${Team.badges(trip, a)}
           ${a.photo ? `<img class="act-photo" src="${a.photo}" alt="">` : ''}
         </button>
       </li>`;
@@ -208,6 +219,7 @@ const Trip = (() => {
             <button type="button" class="btn small ghost" id="photoRemove" ${photo ? '' : 'hidden'}>${t('removePhoto')}</button>
           </div>
           ${a ? `<div class="social-row">${socialLinks(`${a.kind === 'food' ? a.title : a.title} ${cityName(trip.place)}`)}</div>` : ''}
+          ${Team.activitySection(trip, a)}
           <div class="form-actions">
             ${a ? `<button type="button" class="btn danger ghost" id="actDelete">${icon('trash')}<span>${t('delete')}</span></button>` : ''}
             <button type="submit" class="btn primary">${t('save')}</button>
@@ -215,6 +227,7 @@ const Trip = (() => {
         </form>`,
       render(sheet) {
         const form = sheet.querySelector('#actForm');
+        if (a) Team.bindActivitySection(sheet, trip, a, () => { if (tab === 'plan') renderPlan(document.getElementById('tabBody')); });
         const preview = sheet.querySelector('#photoPreview');
         const remove = sheet.querySelector('#photoRemove');
         sheet.querySelector('#photoInput').addEventListener('change', async (e) => {
@@ -300,6 +313,7 @@ const Trip = (() => {
       body: `
         <div class="menu-list">
           <button class="menu-item" data-m="offline">${icon('offline')}<span>${t('downloadTrip')}${trip.offlineAt ? ' ✓' : ''}</span>${Premium.isPro() ? '' : `<span class="pro-chip">PRO</span>`}</button>
+          <button class="menu-item" data-m="team">${icon('users')}<span>${t('team').open}</span></button>
           <button class="menu-item" data-m="together">${icon('users')}<span>${t('share').together}</span>${Sync.isShared(trip) ? `<span class="menu-state">${trip.cloud.members.length}</span>` : ''}</button>
           <button class="menu-item" data-m="summary">${icon('camera')}<span>${t('shareSummary')}</span></button>
           <button class="menu-item" data-m="remind">${icon('bell')}<span>${t('reminders')}</span>${Premium.isPro() ? '' : `<span class="pro-chip">PRO</span>`}<span class="menu-state">${trip.reminders ? '●' : '○'}</span></button>
@@ -311,6 +325,7 @@ const Trip = (() => {
       render(sheet) {
         sheet.querySelector('[data-m="offline"]').addEventListener('click', () => { Sheet.close(); Premium.gate('offline', () => Offline.open(trip)); });
         sheet.querySelector('[data-m="together"]').addEventListener('click', () => { Sheet.close(); Sync.share(trip); });
+        sheet.querySelector('[data-m="team"]').addEventListener('click', () => { Sheet.close(); Router.go(`trip/${trip.id}/team`); });
         sheet.querySelector('[data-m="summary"]').addEventListener('click', () => { Sheet.close(); Summary.open(trip); });
         sheet.querySelector('[data-m="remind"]').addEventListener('click', async () => {
           Sheet.close();

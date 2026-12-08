@@ -22,8 +22,15 @@ const Sync = (() => {
     return {
       title: trip.title || '', notes: trip.notes || '', prefs: trip.prefs || null,
       flights: trip.flights || [], reservations: trip.reservations || [],
-      expenses: trip.expenses || [], budgetDaily: trip.budgetDaily || null
+      budgetDaily: trip.budgetDaily || null
     };
+  }
+  // Expenses, polls, votes, comments, attendance, tasks and availability travel as one row each.
+  function entriesOf(trip) {
+    const rows = {};
+    (trip.expenses || []).forEach((x) => { const { home, by, ...data } = x; rows[x.id] = { id: x.id, kind: 'expense', data }; });
+    Object.entries((trip.team && trip.team.entries) || {}).forEach(([id, e]) => { rows[id] = { id, kind: e.kind, data: e.data }; });
+    return rows;
   }
   function rowOf(act, day, pos) {
     const { photo, by, ...data } = act;
@@ -34,7 +41,7 @@ const Sync = (() => {
     trip.days.forEach((d) => d.activities.forEach((a, i) => { rows[a.id] = rowOf(a, d.date, i); }));
     return rows;
   }
-  function tripSig(trip) { return sig([trip.place, trip.days.map((d) => [d.date, d.activities.map(({ photo, ...a }) => a)]), metaOf(trip), (trip.cloud && trip.cloud.members) || []]); }
+  function tripSig(trip) { return sig([trip.place, trip.days.map((d) => [d.date, d.activities.map(({ photo, ...a }) => a)]), metaOf(trip), (trip.cloud && trip.cloud.members) || [], entriesOf(trip)]); }
 
   // One operation at a time per trip, so a push and a pull never interleave.
   function enqueue(key, job) {
@@ -73,6 +80,20 @@ const Sync = (() => {
       if (error) throw error;
       gone.forEach((id) => { delete c.snap[id]; });
     }
+    c.esnap = c.esnap || {};
+    const entries = entriesOf(trip);
+    const eChanged = Object.values(entries).filter((r) => c.esnap[r.id] !== sig(r));
+    const eGone = Object.keys(c.esnap).filter((id) => !entries[id]);
+    if (eChanged.length) {
+      const { error } = await db().from('trip_entries').upsert(eChanged.map((r) => ({ trip_id: c.id, ...r, deleted: false })), { onConflict: 'trip_id,id' });
+      if (error) throw error;
+      eChanged.forEach((r) => { c.esnap[r.id] = sig(r); });
+    }
+    if (eGone.length) {
+      const { error } = await db().from('trip_entries').update({ deleted: true }).eq('trip_id', c.id).in('id', eGone);
+      if (error) throw error;
+      eGone.forEach((id) => { delete c.esnap[id]; });
+    }
     c.dirty = false;
     Store.save();
   }
@@ -92,12 +113,14 @@ const Sync = (() => {
   async function pull(trip) {
     if (!linked(trip)) return false;
     const c = trip.cloud;
-    const [tr, it, mem] = await Promise.all([
+    const [tr, it, mem, en] = await Promise.all([
       db().from('trips').select('*').eq('id', c.id).maybeSingle(),
       db().from('trip_items').select('*').eq('trip_id', c.id),
-      db().from('trip_members').select('user_id, role, joined_at').eq('trip_id', c.id)
+      db().from('trip_members').select('user_id, role, joined_at').eq('trip_id', c.id),
+      db().from('trip_entries').select('*').eq('trip_id', c.id)
     ]);
     if (tr.error || it.error || mem.error) throw tr.error || it.error || mem.error;
+    const entryRows = en.error ? null : (en.data || []);
     if (!tr.data) { lost(trip); return false; }
     const ids = (mem.data || []).map((m) => m.user_id);
     const pr = ids.length ? await db().from('profiles').select('id, display_name, avatar_url, color').in('id', ids) : { data: [] };
@@ -108,13 +131,13 @@ const Sync = (() => {
       name: (people[m.user_id] && people[m.user_id].display_name) || '?',
       avatar: (people[m.user_id] && people[m.user_id].avatar_url) || '',
       color: (people[m.user_id] && people[m.user_id].color) || Profile.COLORS[0]
-    })));
+    })), entryRows);
     Store.save();
     return before !== tripSig(trip);
   }
 
   // Rebuilds the local trip from the server rows, keeping device-only bits (photos) by activity id.
-  function apply(trip, row, items, members) {
+  function apply(trip, row, items, members, entryRows) {
     const photos = {};
     (trip.days || []).forEach((d) => d.activities.forEach((a) => { if (a.photo) photos[a.id] = a.photo; }));
     const dates = Array.isArray(row.dates) && row.dates.length ? row.dates : (trip.days || []).map((d) => d.date);
@@ -139,13 +162,46 @@ const Sync = (() => {
     trip.place = row.place || trip.place;
     trip.title = m.title || ''; trip.notes = m.notes || ''; trip.prefs = m.prefs || trip.prefs;
     trip.flights = m.flights || []; trip.reservations = m.reservations || [];
-    trip.expenses = m.expenses || []; trip.budgetDaily = m.budgetDaily || null;
+    trip.budgetDaily = m.budgetDaily || null;
+    if (entryRows) applyEntries(trip, entryRows, m.expenses);
     c.dates = sig(dates); c.meta = sig(metaOf(trip));
     c.members = members.sort((a, b) => (b.role === 'owner') - (a.role === 'owner'));
     c.role = (members.find((x) => x.id === user.id) || {}).role || c.role;
     c.syncedAt = Date.now();
     if (!trip.createdAt) trip.createdAt = Date.parse(row.created_at) || Date.now();
     trip.updatedAt = Date.parse(row.updated_at) || Date.now();
+  }
+
+  // Shared entries from the server, keeping each expense's converted amount from this device.
+  function applyEntries(trip, rows, legacyExpenses) {
+    const c = trip.cloud;
+    const homeById = Object.fromEntries((trip.expenses || []).map((x) => [x.id, x.home]));
+    const live = rows.filter((r) => !r.deleted);
+    const exp = live.filter((r) => r.kind === 'expense');
+    c.esnap = {};
+    trip.expenses = exp.map((r) => {
+      const x = { ...r.data, id: r.id, by: r.added_by };
+      if (homeById[r.id] != null) x.home = homeById[r.id];
+      return x;
+    }).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    exp.forEach((r) => { c.esnap[r.id] = sig({ id: r.id, kind: 'expense', data: r.data }); });
+    // Trips shared before expenses had their own rows kept them in meta; those move over on the next push.
+    if (!exp.length && Array.isArray(legacyExpenses) && legacyExpenses.length) trip.expenses = legacyExpenses;
+    trip.team = trip.team || {};
+    trip.team.entries = {};
+    live.filter((r) => r.kind !== 'expense').forEach((r) => {
+      trip.team.entries[r.id] = { kind: r.kind, data: r.data, by: r.added_by, at: Date.parse(r.updated_at) || 0 };
+      c.esnap[r.id] = sig({ id: r.id, kind: r.kind, data: r.data });
+    });
+    // entriesOf strips `by`/`home` from expenses, so the snapshot must match that shape exactly.
+    trip.expenses.forEach((x) => { if (c.esnap[x.id]) { const { home, by, ...data } = x; c.esnap[x.id] = sig({ id: x.id, kind: 'expense', data }); } });
+  }
+
+  // The latest activity feed of a shared trip, newest first.
+  async function events(trip, limit = 60) {
+    if (!linked(trip)) return [];
+    const { data, error } = await db().from('trip_events').select('*').eq('trip_id', trip.cloud.id).order('id', { ascending: false }).limit(limit);
+    return error ? [] : data;
   }
 
   // The trip was deleted or this user was removed from it.
@@ -187,6 +243,8 @@ const Sync = (() => {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_items', filter: `trip_id=eq.${c.id}` }, onChange)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'trips', filter: `id=eq.${c.id}` }, onChange)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_members', filter: `trip_id=eq.${c.id}` }, onChange)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_entries', filter: `trip_id=eq.${c.id}` }, onChange)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'trip_events', filter: `trip_id=eq.${c.id}` }, () => { window.dispatchEvent(new CustomEvent('itinerarium:feed', { detail: trip.id })); })
       .on('presence', { event: 'sync' }, () => {
         present[c.id] = Object.keys(ch.presenceState() || {});
         paintPresence(trip);
@@ -315,6 +373,7 @@ const Sync = (() => {
           await refresh(trip).catch(() => null);
           subscribe(trip);
           membersList(sheet.querySelector('.members-box'), trip);
+          if (typeof Push !== 'undefined') Push.enable(true);
         } catch {
           box.innerHTML = `<p class="empty">${escapeHtml(t('account').offline)}</p>`;
         }
@@ -375,6 +434,7 @@ const Sync = (() => {
           Badges.check(false);
           Sheet.close();
           toast(S.joined(cityName(trip.place)));
+          if (typeof Push !== 'undefined') Push.enable(true);
           Router.go('trip/' + trip.id);
         });
       }
@@ -412,5 +472,5 @@ const Sync = (() => {
   window.addEventListener('online', () => { if (user) Store.trips().filter(linked).forEach((tr) => { if (tr.cloud.dirty) changed(tr); }); });
   Auth.onChange((u) => { start(u).catch((e) => console.error(e)); });
 
-  return { share, openJoin, removed, viewing, strip, byline, isShared, ownedCount, detachAll, flush, refresh, user: () => user };
+  return { share, openJoin, removed, viewing, strip, byline, isShared, ownedCount, detachAll, flush, refresh, events, user: () => user, members: (trip) => (trip && trip.cloud && trip.cloud.members) || [] };
 })();

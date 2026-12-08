@@ -16,6 +16,7 @@ const Settings = (() => {
         </button>
         <ul class="menu-list settings-list">
           <li><a class="menu-item account-row" href="#/profile">${Profile.avatar(null, 32)}<span><strong>${escapeHtml(Profile.displayName())}</strong><small>${escapeHtml(Auth.user() ? (Auth.user().email || '') : t('account').guest)}</small></span></a></li>
+          ${Push.available() && Auth.user() ? `<li><label class="menu-item switch-row"><input type="checkbox" id="setPush" ${Push.wanted() ? 'checked' : ''}>${icon('bell')}<span>${t('push').toggle}<small>${t('push').toggleInfo}</small></span></label></li>` : ''}
           ${!Auth.user() ? `<li><button class="menu-item" id="setSignIn"><span class="g-mark" aria-hidden="true">G</span><span>${t('account').signIn}</span></button></li>` : ''}
           ${Premium.isNative() ? `<li><button class="menu-item" id="setRestore">${icon('download')}<span>${P.restore}</span></button></li>` : ''}
           ${pro ? `<li><button class="menu-item" id="setManage">${icon('settings')}<span>${P.manage}</span></button></li>` : ''}
@@ -31,6 +32,8 @@ const Settings = (() => {
         <p class="tool-note center">Itinerarium ${VERSION}</p>`,
       render(sheet) {
         sheet.querySelector('#setPro').addEventListener('click', () => Premium.open());
+        const sp = sheet.querySelector('#setPush');
+        if (sp) sp.addEventListener('change', async () => { const ok = await Push.setWanted(sp.checked); if (sp.checked && !ok) { sp.checked = false; toast(t('push').denied); } });
         const si = sheet.querySelector('#setSignIn'); if (si) si.addEventListener('click', () => { Sheet.close(); Auth.signIn(); });
         sheet.querySelector('.account-row').addEventListener('click', () => Sheet.close());
         const r = sheet.querySelector('#setRestore'); if (r) r.addEventListener('click', Premium.restore);

@@ -64,6 +64,7 @@ function setLang(lang) {
   APP_LANG = lang;
   document.documentElement.lang = lang;
   try { localStorage.setItem('itinerarium-lang', lang); } catch { /* optional */ }
+  window.dispatchEvent(new Event('itinerarium:language'));
   Router.render();
 }
 
